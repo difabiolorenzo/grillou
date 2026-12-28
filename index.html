@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset='utf-8'>
+    <title>Grillou</title>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <meta name='description' content='Jeu de lettres et de mots croisés, avec un mode création pour construire ses propres grilles.'>
+    <meta name='theme-color' content='#06126e'>
+    <link rel='manifest' href='./Manifest.webmanifest'>
+    <link rel='icon' type='image/svg+xml' href='./src/icones/icone.svg'>
+    <link rel='apple-touch-icon' href='./src/icones/icone-apple-180.png'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/grid.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/main.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/creation.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/clavier.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/font/Montserrat/style.css'>
+    <script src='./src/js/main.js'></script>
+    <script src='./src/js/partie.js'></script>
+    <script src='./src/js/reglages.js'></script>
+    <script src='./src/js/sons.js'></script>
+    <script src='./src/js/creation.js'></script>
+    <script src='./src/js/clavier.js'></script>
+    <script src='./src/js/bibliotheque.js'></script>
+    <script type="text/javascript" src="./src/js/data/questions.js"></script>
+    <script type="text/javascript" src="./src/js/data/mots.js"></script>
+    <script type="text/javascript" src="./src/js/data/grilles.js"></script>
+    <script type="text/javascript" src="./src/js/data/finales.js"></script>
+</head>
+<body onload="init()">
+    <div id="menu_view" class="view_page">
+        <button type="button" id="bouton_son" class="grillou-btn" role="switch" aria-label="Sons" onclick="changerSons(!reglages.sons)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9z"/><path class="ondes" d="M15 8.5a5 5 0 0 1 0 7M17.5 5.5a9 9 0 0 1 0 13"/><path class="croix" d="m15.5 9 6 6m0-6-6 6"/></svg></button>
+        <h1 id="menu_title" aria-label="Grillou">
+            <span style="--i:0">G</span><span style="--i:1">R</span><span style="--i:2">I</span><span style="--i:3">L</span><span style="--i:4">L</span><span style="--i:5">O</span><span style="--i:6">U</span>
+        </h1>
+        <div id="menu_buttons">
+            <button class="grillou-btn" onclick="switchMode('game')">Mode jeu</button>
+            <button class="grillou-btn" onclick="switchMode('making')">Mode création</button>
+            <button class="grillou-btn" aria-haspopup="dialog" onclick="openParametres()">Paramètres</button>
+            <button class="grillou-btn" aria-haspopup="dialog" onclick="openBibliotheque()">Bibliothèque</button>
+            <button id="menu_credits" aria-haspopup="dialog" onclick="openCredits()">Crédits</button>
+        </div>
+        <dialog id="parametres" class="fenetre ecran" aria-labelledby="parametres_titre">
+            <button type="button" class="grillou-btn accueil" aria-label="Menu principal" title="Menu principal" autofocus onclick="parametres.close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9h5v-6h4v6h5v-9h3.5z"/></svg></button>
+            <h1 id="parametres_titre">Paramètres</h1>
+            <section class="bloc">
+                <h2>Partie</h2>
+                <fieldset onchange="changerReglage('difficulte', +event.target.value)">
+                    <legend>Difficulté</legend>
+                    <div class="segments">
+                        <label><input type="radio" name="difficulte" value="1"><span>Facile</span></label>
+                        <label><input type="radio" name="difficulte" value="2"><span>Normal</span></label>
+                        <label><input type="radio" name="difficulte" value="3"><span>Difficile</span></label>
+                    </div>
+                    <p id="parametres_difficulte" role="status"></p>
+                </fieldset>
+                <label class="interrupteur">
+                    <span>Offrir un premier mot<small>Un mot trouvé dès le départ</small></span>
+                    <input type="checkbox" role="switch" id="parametres_premier_mot" onchange="changerReglage('premier_mot', this.checked)">
+                </label>
+                <label class="interrupteur">
+                    <span>Jouer sans chrono<small>Aucune limite de temps</small></span>
+                    <input type="checkbox" role="switch" id="parametres_sans_chrono" onchange="changerReglage('sans_chrono', this.checked)">
+                </label>
+            </section>
+            <section class="bloc">
+                <h2>Affichage et sons</h2>
+                <label class="interrupteur">
+                    <span>Sons<small>Lettres, mots, chrono et clavier</small></span>
+                    <input type="checkbox" role="switch" id="parametres_sons" onchange="changerSons(this.checked)">
+                </label>
+                <label class="interrupteur">
+                    <span>Contraste élevé<small>Fond noir et couleurs unies</small></span>
+                    <input type="checkbox" role="switch" id="parametres_contraste" onchange="changerReglage('contraste', this.checked)">
+                </label>
+                <fieldset onchange="changerReglage('animations', event.target.value)">
+                    <legend>Animations</legend>
+                    <div class="segments">
+                        <label><input type="radio" name="animations" value="completes"><span>Complètes</span></label>
+                        <label><input type="radio" name="animations" value="rapides"><span>Rapides</span></label>
+                        <label><input type="radio" name="animations" value="aucune"><span>Désactivées</span></label>
+                    </div>
+                </fieldset>
+            </section>
+            <section class="bloc large">
+                <h2>Mes grilles</h2>
+                <p id="parametres_compte"></p>
+                <div class="creation_ligne">
+                    <button type="button" id="parametres_copier" class="grillou-btn" onclick="exporterGrilles()">Copier</button>
+                    <button type="button" id="parametres_importer" class="grillou-btn" aria-expanded="false" aria-controls="parametres_import" onclick="ouvrirImport('parametres', parametres_import.hidden)">Importer</button>
+                </div>
+                <div id="parametres_import" class="champ" hidden>
+                    <label for="parametres_code">Code des grilles</label>
+                    <textarea id="parametres_code" class="code" placeholder="Collez le code ici" spellcheck="false"></textarea>
+                    <button type="button" class="grillou-btn principal" onclick="importerGrilles()">Ajouter ces grilles</button>
+                </div>
+                <p id="parametres_info" class="fenetre_info" role="status"></p>
+            </section>
+            <button type="button" id="parametres_effacer" class="effacer" onclick="effacerGrilles()"></button>
+        </dialog>
+        <dialog id="bibliotheque" class="fenetre ecran" aria-labelledby="bibliotheque_titre">
+            <button type="button" class="grillou-btn accueil" aria-label="Menu principal" title="Menu principal" autofocus onclick="bibliotheque.close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9h5v-6h4v6h5v-9h3.5z"/></svg></button>
+            <h1 id="bibliotheque_titre">Bibliothèque</h1>
+            <section class="bloc">
+                <fieldset aria-label="Contenu à afficher" onchange="choisirRayon(event.target.value)">
+                    <div class="segments">
+                        <label><input type="radio" name="biblio_rayon" value="mots"><span>Mots</span></label>
+                        <label><input type="radio" name="biblio_rayon" value="creees"><span>Mes grilles</span></label>
+                        <label><input type="radio" name="biblio_rayon" value="jouees"><span>Grilles jouées</span></label>
+                    </div>
+                </fieldset>
+                <div id="biblio_mots">
+                    <input type="text" id="biblio_recherche" aria-label="Chercher un mot ou une définition" placeholder="Chercher un mot" autocomplete="off" spellcheck="false" enterkeyhint="search" oninput="chercherMot(this.value)">
+                    <p id="biblio_compte" role="status"></p>
+                    <p id="biblio_caches"></p>
+                    <ul id="biblio_liste" class="biblio_mots"></ul>
+                </div>
+                <div id="biblio_creees"></div>
+                <div id="biblio_jouees"></div>
+            </section>
+        </dialog>
+        <dialog id="credits" class="fenetre ecran" aria-labelledby="credits_titre">
+            <button type="button" class="grillou-btn accueil" aria-label="Menu principal" title="Menu principal" autofocus onclick="credits.close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9h5v-6h4v6h5v-9h3.5z"/></svg></button>
+            <h1 id="credits_titre">Crédits</h1>
+            <section class="bloc">
+                <h2>Grillou</h2>
+                <p>Jeu de lettres et de mots croisés, créé par <a href="https://github.com/difabiolorenzo" target="_blank" rel="noopener">difabiolorenzo</a>.</p>
+                <p><a href="https://github.com/difabiolorenzo/grillou" target="_blank" rel="noopener">Code du jeu sur GitHub</a></p>
+                <p><a href="https://github.com/difabiolorenzo/grillou/issues" target="_blank" rel="noopener">Signaler un problème</a></p>
+                <p id="credits_version" hidden></p>
+            </section>
+            <section class="bloc">
+                <h2>Police</h2>
+                <p><a href="https://github.com/JulietaUla/Montserrat" target="_blank" rel="noopener">Montserrat</a>, du Montserrat Project, sous <a href="./src/font/Montserrat/OFL.txt" target="_blank">licence SIL Open Font 1.1</a>.</p>
+                <h2>Vos données</h2>
+                <p>Vos grilles, vos parties et vos réglages restent dans ce navigateur, sur cet appareil.</p>
+            </section>
+        </dialog>
+    </div>
+    <div id="making_view" class="view_page" style="display: none">
+        <div id="creation_entete">
+            <button type="button" class="grillou-btn accueil" aria-label="Menu principal" title="Menu principal" onclick="switchMode('menu')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9h5v-6h4v6h5v-9h3.5z"/></svg></button>
+            <button id="creation_titre" class="grillou-btn" aria-haspopup="dialog" onclick="openReglages()"></button>
+            <button id="creation_retour" class="grillou-btn" aria-label="Annuler le dernier changement" title="Annuler le dernier changement" onclick="annulerChangement()">↶</button>
+            <button class="grillou-btn principal" onclick="jouerCreation()">Jouer</button>
+        </div>
+        <div id="creation_grille" role="group" aria-label="Grille à construire"></div>
+        <div id="creation_panneau">
+            <form id="creation_form" onsubmit="validerSaisie(); return false">
+                <div class="creation_ligne">
+                    <input type="text" id="creation_mot" aria-label="Mot à placer" placeholder="Mot à placer" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" oninput="ecrireMot(this.value)">
+                    <button id="creation_valider" class="grillou-btn principal"></button>
+                </div>
+                <div id="creation_idees" role="group" aria-label="Idées de mots"></div>
+                <p id="creation_message" role="status"></p>
+                <div id="creation_details" hidden>
+                    <div class="creation_ligne">
+                        <button type="button" id="creation_sens" class="grillou-btn" onclick="changerSens()"></button>
+                        <button type="button" id="creation_place" class="grillou-btn" onclick="changerPlace()"></button>
+                        <button type="button" class="grillou-btn" onclick="viderSaisie()">Annuler</button>
+                    </div>
+                    <input type="text" id="creation_definition" aria-label="Définition" placeholder="Définition" autocomplete="off" enterkeyhint="done" oninput="ecrireDefinition(this.value)">
+                    <button type="button" id="creation_supprimer" class="grillou-btn danger" onclick="supprimerMot()">Supprimer ce mot</button>
+                </div>
+            </form>
+            <div id="creation_mots">
+                <h2>Mots placés <span id="creation_compte"></span></h2>
+                <ol id="creation_liste"></ol>
+                <details id="creation_raccourcis">
+                    <summary>Raccourcis clavier</summary>
+                    <dl>
+                        <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Essayer les idées</dd>
+                        <dt><kbd>Entrée</kbd></dt><dd>Ajouter le mot</dd>
+                        <dt><kbd>Espace</kbd></dt><dd>Changer de sens</dd>
+                        <dt><kbd>Maj</kbd> <kbd>Espace</kbd></dt><dd>Autre place</dd>
+                        <dt><kbd>Ctrl</kbd> <kbd>flèches</kbd></dt><dd>Déplacer le mot</dd>
+                        <dt><kbd>Échap</kbd></dt><dd>Abandonner le mot en cours</dd>
+                        <dt><kbd>Ctrl</kbd> <kbd>Suppr</kbd></dt><dd>Supprimer le mot modifié</dd>
+                        <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Annuler le dernier changement</dd>
+                        <dt><kbd>Ctrl</kbd> <kbd>Entrée</kbd></dt><dd>Jouer la grille</dd>
+                    </dl>
+                </details>
+            </div>
+        </div>
+        <dialog id="creation_reglages" class="fenetre" aria-labelledby="creation_reglages_titre" closedby="any">
+            <div class="creation_ligne">
+                <h1 id="creation_reglages_titre">Votre grille</h1>
+                <button type="button" class="grillou-btn" autofocus onclick="creation_reglages.close()">Fermer</button>
+            </div>
+            <section class="bloc">
+                <h2>Réglages</h2>
+                <div class="champ">
+                    <label for="creation_nom">Titre</label>
+                    <input type="text" id="creation_nom" maxlength="40" autocomplete="off" onchange="changerTitre(this.value)">
+                </div>
+                <fieldset id="creation_niveaux" onchange="changerNiveau(event.target.value)">
+                    <legend>Niveau</legend>
+                    <div class="segments">
+                        <label><input type="radio" name="creation_niveau" value="1"><span>Facile</span></label>
+                        <label><input type="radio" name="creation_niveau" value="2"><span>Moyen</span></label>
+                        <label><input type="radio" name="creation_niveau" value="3"><span>Difficile</span></label>
+                    </div>
+                    <p>Les idées de mots suivent ce niveau</p>
+                </fieldset>
+            </section>
+            <section class="bloc">
+                <h2>Mes grilles</h2>
+                <div id="creation_grilles"></div>
+                <button type="button" class="grillou-btn" onclick="creerGrille()">Nouvelle grille</button>
+            </section>
+            <section class="bloc large">
+                <h2>Sur un autre appareil</h2>
+                <p>Copiez cette grille, puis importez-la dans Grillou sur l'autre appareil.</p>
+                <div class="creation_ligne">
+                    <button type="button" class="grillou-btn" onclick="copierCode()">Copier</button>
+                    <button type="button" id="creation_importer" class="grillou-btn" aria-expanded="false" aria-controls="creation_import" onclick="ouvrirImport('creation', creation_import.hidden)">Importer</button>
+                </div>
+                <div id="creation_import" class="champ" hidden>
+                    <label for="creation_code">Code de la grille</label>
+                    <textarea id="creation_code" class="code" placeholder="Collez le code ici" spellcheck="false"></textarea>
+                    <button type="button" class="grillou-btn principal" onclick="lireCode()">Ajouter cette grille</button>
+                </div>
+                <p id="creation_info" class="fenetre_info" role="status"></p>
+            </section>
+            <button type="button" id="creation_retirer" class="effacer" onclick="supprimerGrille()"></button>
+        </dialog>
+    </div>
+    <div id="game_view" class="view_page" style="display: none">
+        <div class="actions_hotbar">
+            <button type="button" class="grillou-btn accueil" aria-label="Menu principal" title="Menu principal" onclick="switchMode('menu')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9h5v-6h4v6h5v-9h3.5z"/></svg></button>
+            <button class="grillou-btn" onclick="switchMode('making')">Mode création</button>
+            <select id="choix_grille" class="grillou-btn" aria-label="Choisir la grille" onchange="startGameGrid()"></select>
+        </div>
+        <div id="game_layout">
+            <div id="game_grid_placeholder"></div>
+            <div id="game_question">
+                <div id="partie_infos">
+                    <div class="partie_boite"><small id="partie_score_nom">Points</small><b id="partie_score">0</b></div>
+                    <p id="partie_etape" role="status"></p>
+                    <div class="partie_boite" id="partie_chrono" role="timer"><small>Temps</small><b id="partie_temps">0</b></div>
+                </div>
+                <div id="definition_find" class="displayed">
+                    <div id="definition_placeholder" aria-live="polite">
+                        <a id="definition_question"></a>
+                        <a id="definition_propos" hidden></a>
+                    </div>
+                    <div id="definition_reponse" class="hided">
+                        <a id="definition_lettre"></a>
+                        <a id="definition_explication"></a>
+                    </div>
+                    <div id="partie_mots" role="group" aria-label="Mots possibles" hidden></div>
+                </div>
+                <div id="game_actions">
+                    <form id="partie_form" onsubmit="donnerReponse(partie_reponse.value); return false" hidden>
+                        <input type="text" id="partie_reponse" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                        <button class="grillou-btn principal">Valider</button>
+                    </form>
+                    <div id="partie_boutons"></div>
+                    <button id="partie_saut" onclick="lancerSaut()" hidden>Grand saut <small id="partie_saut_points"></small></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="clavier" role="group" aria-label="Clavier" hidden></div>
+</body>
+</html>

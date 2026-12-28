@@ -1,0 +1,366 @@
+/* Clavier intégré des écrans tactiles (clavier.js) et disposition qui lui laisse la place. À charger après les autres feuilles. */
+:root {
+    --touche: 46px; /* hauteur d'une touche */
+    --clavier: calc(var(--touche) * 3 + 22px);
+}
+
+#clavier {
+    position: fixed;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    gap: 5px;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 6px;
+    border-radius: var(--rayon-bandeau) var(--rayon-bandeau) 0 0;
+    background: var(--fond-profond);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#clavier[hidden] {
+    display: none;
+}
+
+/* Une lettre prend un dixième de la largeur ; une rangée plus courte est centrée, et Effacer et Valider se partagent le reste, avec la place d'écrire leur nom */
+.rangee {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+}
+
+.touche {
+    flex: 0 1 calc((100% - 45px) / 10);
+    min-width: 0;
+    height: var(--touche);
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    font: 700 1.25rem/1 var(--police);
+    color: var(--encre);
+    background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas));
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.touche[data-touche=effacer], .touche[data-touche=valider] {
+    flex: 1 0 66px;
+    font-size: .9375rem;
+}
+
+.touche[data-touche=valider] {
+    background: linear-gradient(var(--case-gagnee-haut), var(--case-gagnee-bas));
+}
+
+.touche:active {
+    color: var(--texte-clair);
+    background: var(--case-active-bas);
+}
+
+.touche:focus-visible {
+    outline: 3px solid var(--case-gagnee-haut);
+}
+
+/* Le champ actif reste au-dessus du clavier si la page défile */
+:root:has(#clavier:not([hidden])) {
+    scroll-padding-bottom: calc(var(--clavier) + var(--espace-2));
+}
+
+/* Mode jeu : la taille de la grille compte toujours le clavier, pour ne pas bouger quand il s'ouvre */
+.tactile #game_view {
+    --joint: 2px;
+    --case: clamp(20px, min((100vw - 50px) / 10, (100dvh - 508px) / 10), 56px);
+    justify-content: flex-start;
+    gap: var(--espace-2);
+    padding: var(--espace-2) var(--espace-2) calc(var(--clavier) + var(--espace-2));
+}
+
+/* Sur un petit téléphone, la page défile un peu pendant la saisie : le bouton du son reste visible */
+.tactile #game_view #bouton_son {
+    position: fixed;
+}
+
+.tactile .actions_hotbar {
+    flex-wrap: nowrap;
+    max-width: 640px;
+    margin-bottom: 0;
+}
+
+.tactile .actions_hotbar .grillou-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: .875rem;
+}
+
+/* Le mode création s'ouvre depuis le menu principal */
+.tactile .actions_hotbar button:not(.accueil) {
+    display: none;
+}
+
+/* La liste des grilles prend l'allure d'un titre */
+.tactile .actions_hotbar select {
+    flex: 0 1 auto;
+    margin: 0 auto;
+    border-color: transparent;
+    text-align: center;
+    text-overflow: ellipsis;
+    font-size: 1rem;
+    color: var(--texte-clair);
+    background: none;
+}
+
+.tactile .actions_hotbar option {
+    color: var(--encre);
+    background: var(--bandeau-haut);
+}
+
+.tactile #game_layout, .tactile #game_question {
+    gap: var(--espace-2);
+}
+
+.tactile #game_question {
+    max-width: 640px;
+}
+
+.tactile #game_grid {
+    gap: var(--joint);
+    padding: 6px;
+    border-color: transparent;
+}
+
+/* Mot choisi : le reste de la grille se fond dans le cadre. Le contraste élevé garde ses propres règles */
+:root:not([data-contraste=eleve]) .tactile #game_grid.focus :is(.cell_yellow, .cell_white, .cell_gray):not(.en_jeu) {
+    opacity: 1;
+    color: color-mix(in srgb, var(--texte-clair) 40%, transparent);
+    background: color-mix(in srgb, var(--texte-clair) 11%, transparent);
+}
+
+.tactile #game_grid.focus .cell_number:not(.en_jeu) {
+    opacity: .3;
+}
+
+:root[data-contraste=eleve] .tactile #game_grid.focus .cell_number:not(.en_jeu) {
+    opacity: .6;
+}
+
+.tactile #game_grid.focus .cell_number.en_jeu {
+    color: var(--encre);
+    background: var(--case-gagnee-haut);
+}
+
+/* Points et Temps : les noms restent pour les lecteurs d'écran, le « s » suffit à l'œil */
+.tactile .partie_boite {
+    position: relative;
+}
+
+.tactile .partie_boite small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.tactile .partie_boite b {
+    padding: 3px 10px;
+    border-width: 2px;
+    font-size: 1.5rem;
+}
+
+.tactile #partie_temps::after {
+    content: " s";
+}
+
+.tactile #partie_etape {
+    background: none;
+}
+
+.tactile #definition_question {
+    min-height: 3.4rem;
+    padding: 5px 10px;
+}
+
+.tactile #definition_propos {
+    margin-top: 4px;
+    padding: 3px;
+}
+
+.tactile #definition_reponse.hided {
+    display: none;
+}
+
+/* Valider est sur le clavier : le champ et les boutons tiennent sur une ligne */
+.tactile #game_actions {
+    display: flex;
+    flex-flow: row wrap;
+    align-content: flex-start;
+    align-items: stretch;
+    justify-content: center;
+    gap: var(--espace-2);
+}
+
+.tactile #partie_form {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.tactile #partie_form button {
+    display: none;
+}
+
+.tactile #partie_reponse {
+    flex: 1;
+}
+
+.tactile #partie_form:not([hidden]) + #partie_boutons {
+    flex-wrap: nowrap;
+}
+
+.tactile #partie_mots {
+    margin-top: var(--espace-2);
+}
+
+@media (max-height: 700px) {
+    .tactile #partie_mots {
+        gap: 6px;
+    }
+
+    .tactile .partie_mot {
+        min-width: 44px;
+        height: 40px;
+    }
+}
+
+/* Grand saut : au bout de la ligne pendant la saisie, sinon seul sur la sienne */
+.tactile #partie_saut {
+    width: auto;
+    margin: 0;
+    padding: 6px 10px;
+    font-size: .9375rem;
+}
+
+.tactile #partie_form:not([hidden]) ~ #partie_saut small {
+    display: none;
+}
+
+.tactile #partie_form[hidden] ~ #partie_saut {
+    flex: 1 0 100%;
+    min-height: 52px;
+    margin-top: var(--espace-2);
+    font-size: 1.25rem;
+}
+
+/* Sans clavier affiché, sa place sert aux numéros et aux boutons */
+.tactile:has(#clavier[hidden]) #game_view {
+    padding-bottom: var(--espace-2);
+}
+
+/* Mode création */
+.tactile #making_view {
+    padding-bottom: calc(var(--clavier) + var(--espace-2));
+}
+
+@media (max-aspect-ratio: 1/1), (max-width: 559px) {
+    .tactile #making_view:not(.definition) {
+        --case: clamp(24px, min((100vw - 50px) / 10, (var(--vue) - 278px - var(--clavier)) / 10), 56px);
+    }
+}
+
+/* Écran plus large que haut : la grille à gauche, la saisie et le clavier à droite */
+@media (min-aspect-ratio: 1/1) and (min-width: 560px) {
+    .tactile .view_page {
+        --grille: calc(var(--case) * 10 + var(--joint) * 9 + 16px);
+    }
+
+    .tactile #clavier {
+        left: calc(var(--gouttiere, 0px) + var(--grille) + var(--espace-2) + var(--espace-3));
+        right: var(--espace-2);
+        max-width: none;
+    }
+
+    .tactile #game_view {
+        --case: clamp(20px, min((100vw - 400px) / 10, (100dvh - 102px) / 10), 56px);
+    }
+
+    .tactile .actions_hotbar {
+        max-width: none;
+    }
+
+    .tactile #game_layout {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: var(--espace-3);
+    }
+
+    .tactile #game_question {
+        flex: 1;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .tactile #making_view {
+        --joint: 2px;
+        --case: clamp(20px, min((100vw - var(--panneau) - var(--gouttiere) - 74px) / 10, (var(--vue) - 50px) / 10), 56px);
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: start;
+        gap: var(--espace-2) var(--espace-3);
+        padding: var(--espace-2) var(--espace-2) calc(var(--clavier) + var(--espace-2)) calc(var(--espace-2) + var(--gouttiere));
+    }
+
+    .tactile #creation_grille {
+        padding: 6px;
+    }
+
+    .tactile :is(#creation_entete, #creation_panneau) {
+        max-width: none;
+    }
+}
+
+/* Téléphone couché : touches plus basses, et le menu passe sous la grille */
+@media (min-aspect-ratio: 1/1) and (min-width: 560px) and (max-height: 500px) {
+    :root {
+        --touche: 38px;
+    }
+
+    .tactile #game_view {
+        --case: clamp(20px, min((100vw - 456px) / 10, (100dvh - 50px) / 10), 56px);
+        --gouttiere: 56px; /* place du bouton Menu principal */
+        padding-left: calc(var(--espace-2) + var(--gouttiere));
+    }
+
+    .tactile .actions_hotbar {
+        order: 1;
+        padding: 0;
+    }
+
+    /* Le bouton du son passe sous Menu principal, dans la même marge */
+    .tactile :is(#game_view, #making_view) #bouton_son {
+        top: calc(var(--bord) + 56px);
+        right: auto;
+        left: var(--bord);
+    }
+
+    .tactile #creation_entete {
+        padding-right: 0;
+    }
+}
+
+/* Pliable à moitié ouvert : le clavier reste du côté de la saisie */
+@media (horizontal-viewport-segments: 2) {
+    .tactile #making_view {
+        grid-template-columns: calc(env(viewport-segment-width 0 0) - var(--bord) - var(--gouttiere, 0px)) calc(env(viewport-segment-width 1 0) - var(--espace-2));
+        column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
+    }
+
+    .tactile #making_view #clavier {
+        left: env(viewport-segment-left 1 0);
+    }
+}

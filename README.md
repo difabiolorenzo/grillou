@@ -1,0 +1,72 @@
+<img src="images/banniere.png" alt="Le mot Grillou en cases jaunes, croisé par les mots quiz et mot. Une lettre ouvre un mot.">
+
+# Grillou
+
+Grillou est un jeu de lettres et de mots croisés en français, pour un joueur, dans le navigateur. Il fonctionne sur ordinateur, tablette et téléphone, et s'installe comme une application.
+
+<img src="images/jeu-ordinateur.png" alt="Une partie sur ordinateur : la grille à gauche, la question, le score et le chrono à droite">
+
+## Jouer
+
+**Sans installation** : télécharger le projet et ouvrir `index.html` dans un navigateur. Aucun serveur n'est nécessaire.
+
+**Installé** : le jeu doit venir d'une adresse en `https`, par exemple avec GitHub Pages. Après la première visite, il fonctionne sans réseau.
+
+| Appareil | Pour installer |
+|---|---|
+| Android, Chrome | Menu ⋮, puis « Ajouter à l'écran d'accueil » |
+| iPhone, iPad | Bouton Partager, puis « Sur l'écran d'accueil » |
+| Ordinateur, Chrome ou Edge | Icône d'installation dans la barre d'adresse |
+
+## Déroulement d'une partie
+
+1. Une question fait deviner une lettre. Une bonne réponse place cette lettre partout dans la grille.
+2. Le joueur choisit un mot qui contient cette lettre et le trouve grâce à sa définition. Un mot rapporte un point par lettre.
+3. À chaque question, le Grand saut permet de donner tous les mots restants, sans définition. Une seule erreur termine la grille.
+4. L'objectif de points ouvre la finale : cinq lettres à ouvrir, un thème, et 70 secondes pour trouver tous les mots.
+
+| La finale | Le mode création |
+|---|---|
+| <img src="images/finale-ordinateur.png" alt="La finale : une grille à thème, en violet et bleu"> | <img src="images/creation-ordinateur.png" alt="Le mode création : la grille en construction et des idées de mots"> |
+
+La difficulté, le chrono, le contraste et les animations se règlent dans les paramètres.
+
+## Sur téléphone
+
+La grille, la question et un clavier intégré tiennent sur un seul écran.
+
+<p align="center">
+<img src="images/jeu-telephone.png" width="30%" alt="Une question sur téléphone, avec le clavier intégré">
+<img src="images/mot-telephone.png" width="30%" alt="La définition d'un mot, le reste de la grille pâlit">
+<img src="images/creation-telephone.png" width="30%" alt="Le mode création sur téléphone">
+</p>
+
+## Créer ses grilles
+
+Le mode création aide à construire une grille : toucher une case, écrire un mot ou prendre une idée dans la base de 600 mots, et le mot se place tout seul. Les grilles sont enregistrées dans le navigateur, sur l'appareil. Pour les garder ailleurs ou les passer à quelqu'un, copier leur code et l'importer dans Grillou sur l'autre appareil.
+
+## Bibliothèque
+
+La bibliothèque du menu principal montre les mots et leurs définitions, les grilles créées et les grilles déjà jouées. Les mots des grilles pas encore terminées y restent cachés.
+
+## Développement
+
+HTML, CSS et JavaScript, sans framework, sans dépendance et sans étape de compilation.
+
+| Où | Quoi |
+|---|---|
+| `index.html` | Toute l'interface |
+| `src/js/` | Menu, partie, paramètres, mode création, bibliothèque et clavier tactile |
+| `src/js/data/` | Questions, mots, grilles et finales |
+| `src/css/` | Styles |
+| `src/font/`, `src/icones/` | Police et icônes |
+| `images/` | Bannière et captures de cette page |
+| `sw.js`, `Manifest.webmanifest` | Installation et jeu sans réseau |
+
+Pour tester l'installation sur son ordinateur, lancer un serveur dans le dossier, par exemple `python -m http.server`, puis ouvrir `http://localhost:8000`.
+
+Après chaque changement d'un fichier du jeu, augmenter `VERSION` en haut de `sw.js`. Sans cela, les joueurs qui ont déjà ouvert le jeu gardent l'ancienne version. Un nouveau fichier doit aussi être ajouté à la liste `PRECACHE`.
+
+## Licences
+
+La police [Montserrat](https://github.com/JulietaUla/Montserrat) est distribuée sous licence SIL Open Font License 1.1, dont le texte est dans `src/font/Montserrat/OFL.txt`.

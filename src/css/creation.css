@@ -1,0 +1,430 @@
+/* Mode création. Les cases reprennent les états de grid.css. */
+#making_view {
+    --vue: 100dvh; /* hauteur visible, sans le clavier du téléphone (posée par suivreClavier pendant l'écriture d'une définition) */
+    --joint: 2px;
+    /* Grille au-dessus, saisie en dessous : la grille prend la largeur, sans chasser la saisie de l'écran */
+    --case: clamp(24px, min((100vw - 50px) / 10, (var(--vue) - 290px) / 10), 56px);
+    justify-content: flex-start;
+    gap: var(--espace-2);
+    padding: var(--bord);
+}
+
+#creation_entete, #creation_panneau {
+    width: 100%;
+    max-width: 640px;
+}
+
+#creation_entete {
+    display: flex;
+    gap: var(--espace-2);
+    max-width: none;
+    padding-left: var(--accueil, 56px); /* place du bouton Menu principal */
+    padding-right: 56px; /* place du bouton du son */
+}
+
+#creation_entete .grillou-btn {
+    padding: 8px 12px;
+    font-size: 1rem;
+}
+
+#creation_titre {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#creation_entete .grillou-btn:not(#creation_titre) {
+    flex: none;
+    min-width: 48px;
+}
+
+/* Grille */
+#creation_grille {
+    display: grid;
+    grid-template-columns: repeat(10, var(--case));
+    gap: var(--joint);
+    padding: 6px;
+    border: 2px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-carte);
+    background: color-mix(in srgb, var(--fond-profond) 62%, transparent);
+}
+
+.creation_case {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--case);
+    height: var(--case);
+    padding: 0;
+    border: 0;
+    border-radius: var(--rayon-case);
+    font: 800 calc(var(--case) * .8)/1 var(--police);
+    color: var(--encre);
+    background-color: color-mix(in srgb, var(--texte-clair) 16%, transparent);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.creation_case.bord {
+    background-color: color-mix(in srgb, var(--texte-clair) 5%, transparent);
+}
+
+.creation_case.cell_white {
+    background: var(--case-trouvee);
+}
+
+.creation_case.cell_number {
+    border: 2px solid var(--texte-clair);
+    font-size: calc(var(--case) * .5);
+    color: var(--texte-clair);
+    background: var(--fond-profond);
+}
+
+.creation_case.en_saisie {
+    color: var(--texte-clair);
+    background: linear-gradient(var(--case-active-haut), var(--case-active-bas));
+    cursor: grab;
+    touch-action: none; /* le mot suit le doigt au lieu de faire défiler la page */
+}
+
+/* Contraste élevé : chaque case a un bord net */
+:root[data-contraste=eleve] .creation_case:not(.bord) {
+    border: 1px solid var(--texte-clair);
+}
+
+/* Le conflit se voit aussi sans la couleur : cadre et rayures */
+.creation_case.conflit {
+    color: var(--texte-clair);
+    background: repeating-linear-gradient(135deg, transparent 0 5px, var(--faisceau) 5px 9px), var(--buzz);
+    box-shadow: inset 0 0 0 2px var(--texte-clair);
+}
+
+.creation_case.ancre {
+    box-shadow: inset 0 0 0 3px var(--case-gagnee-haut);
+}
+
+/* Sens du mot à venir */
+.creation_case.ancre::before {
+    content: "";
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    width: 34%;
+    height: 34%;
+    background: var(--case-gagnee-bas);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.creation_case.ancre.v::before {
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.creation_case:focus-visible {
+    z-index: 1;
+    outline: 3px solid var(--texte-clair);
+    outline-offset: 1px;
+}
+
+@media (hover: hover) {
+    .creation_case:not(.en_saisie, .ancre):hover {
+        box-shadow: inset 0 0 0 3px var(--case-gagnee-haut);
+    }
+}
+
+/* Saisie */
+#creation_form, #creation_details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espace-2);
+}
+
+#creation_form [hidden], #creation_details[hidden] {
+    display: none;
+}
+
+.creation_ligne {
+    display: flex;
+    gap: var(--espace-2);
+}
+
+.creation_ligne > * {
+    flex: 1;
+    min-width: 0;
+}
+
+.creation_ligne #creation_valider {
+    flex: none;
+}
+
+#creation_details .creation_ligne .grillou-btn {
+    padding: 2px 6px;
+    font-size: .9375rem;
+}
+
+#creation_definition, #creation_nom {
+    font-size: 1.0625rem;
+    text-transform: none;
+}
+
+#creation_message {
+    display: grid;
+    align-content: center;
+    min-height: 2.6rem;
+    margin: 0;
+    padding: 2px 12px;
+    border-radius: var(--rayon-bandeau);
+    font-size: .9375rem;
+    font-weight: 700;
+    line-height: 1.25;
+    background: color-mix(in srgb, var(--fond-profond) 78%, transparent);
+}
+
+#creation_message.erreur {
+    background: var(--buzz);
+}
+
+#creation_idees {
+    display: flex;
+    gap: var(--espace-2);
+    overflow-x: auto;
+    padding: 2px;
+    scrollbar-width: none;
+}
+
+.creation_idee {
+    flex: none;
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 2px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-bandeau);
+    font: 700 1rem/1.2 var(--police);
+    color: var(--texte-clair);
+    background: var(--reponse-fond);
+    cursor: pointer;
+}
+
+.creation_idee[aria-pressed=true] {
+    border-color: var(--texte-clair);
+    background: var(--case-active-bas);
+}
+
+.creation_idee.autres {
+    color: var(--encre);
+    background: var(--bandeau-haut);
+}
+
+.creation_idee:focus-visible, #creation_liste button:focus-visible {
+    outline: 3px solid var(--texte-clair);
+    outline-offset: -1px;
+}
+
+/* Liste des mots */
+#creation_panneau h2 {
+    display: flex;
+    justify-content: space-between;
+    margin: var(--espace-3) 0 var(--espace-2);
+    font-size: 1.125rem;
+}
+
+#creation_liste {
+    display: grid;
+    gap: var(--espace-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#creation_liste button {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    column-gap: var(--espace-2);
+    align-items: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 6px 12px;
+    border: 2px solid transparent;
+    border-radius: var(--rayon-bandeau);
+    text-align: left;
+    font: 500 .9375rem/1.3 var(--police);
+    color: var(--texte-clair);
+    background: color-mix(in srgb, var(--fond-profond) 78%, transparent);
+    cursor: pointer;
+}
+
+#creation_liste button.choisi {
+    border-color: var(--case-active-haut);
+}
+
+:root[data-contraste=eleve] #creation_liste button.choisi {
+    border-color: var(--texte-clair);
+}
+
+#creation_liste b {
+    grid-row: span 2;
+    font-size: 1.25rem;
+}
+
+#creation_liste strong {
+    font-weight: 800;
+}
+
+#creation_liste .manque {
+    color: var(--case-a-trouver-haut);
+}
+
+/* Raccourcis : inutiles à montrer sur un écran tactile */
+#creation_raccourcis {
+    display: none;
+    margin-top: var(--espace-3);
+    font-size: .9375rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #creation_raccourcis {
+        display: block;
+    }
+}
+
+#creation_raccourcis summary {
+    padding: var(--espace-2) 0;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#creation_raccourcis summary:focus-visible {
+    outline: 3px solid var(--texte-clair);
+}
+
+#creation_raccourcis dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--espace-2) var(--espace-3);
+    align-items: center;
+    margin: 0;
+    padding: 12px;
+    border-radius: var(--rayon-bandeau);
+    background: color-mix(in srgb, var(--fond-profond) 78%, transparent);
+}
+
+#creation_raccourcis dd {
+    margin: 0;
+}
+
+#creation_raccourcis kbd {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--rayon-case);
+    font: 700 .875rem/1.4 var(--police);
+    color: var(--encre);
+    background: var(--bandeau-haut);
+}
+
+/* Fenêtre de la grille : le cadre vient de .fenetre, dans main.css */
+#creation_grilles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espace-2);
+}
+
+#creation_grilles .grillou-btn {
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+/* Clavier du téléphone ouvert sur la définition : seulement le mot, sa définition et la grille */
+#making_view.definition {
+    --case: clamp(14px, min((100vw - 50px) / 10, (var(--vue) - 160px) / 10), 56px);
+    gap: var(--espace-1);
+}
+
+.definition :is(#bouton_son, #creation_entete, #creation_mots, #creation_idees, #creation_message, #creation_details .creation_ligne, #creation_supprimer) {
+    display: none;
+}
+
+.definition #creation_panneau {
+    order: -1;
+}
+
+.definition :is(#creation_form, #creation_details) {
+    gap: var(--espace-1);
+}
+
+/* Écran plus large que haut (ordinateur, tablette ou téléphone couché, pliable ouvert) : la saisie passe à droite */
+@media (min-aspect-ratio: 1/1) and (min-width: 560px) {
+    #making_view {
+        --panneau: clamp(270px, 38vw, 460px);
+        --gouttiere: 56px; /* à gauche de la grille, place du bouton Menu principal */
+        --accueil: 0px;
+        --case: clamp(24px, min((100vw - var(--panneau) - var(--gouttiere) - 74px) / 10, (var(--vue) - 50px) / 10), 56px);
+        padding-left: calc(var(--bord) + var(--gouttiere));
+        display: grid;
+        grid-template: "grille entete" auto "grille panneau" 1fr / auto var(--panneau);
+        justify-content: center;
+        gap: var(--espace-2) var(--espace-3);
+    }
+
+    #creation_grille {
+        grid-area: grille;
+        align-self: start;
+        position: sticky;
+        top: var(--espace-2);
+    }
+
+    #creation_entete {
+        grid-area: entete;
+    }
+
+    #creation_panneau {
+        grid-area: panneau;
+    }
+
+    #making_view.definition {
+        --case: clamp(14px, min((100vw - var(--panneau) - var(--gouttiere) - 74px) / 10, (var(--vue) - 50px) / 10), 56px);
+    }
+}
+
+@media (min-width: 1000px) and (min-height: 640px) {
+    #making_view {
+        --joint: 4px;
+        --case: clamp(24px, min((100vw - var(--panneau, 0px) - var(--gouttiere, 0px) - 150px) / 10, (var(--vue) - 124px) / 10), 64px);
+        gap: var(--espace-3) var(--espace-4);
+    }
+
+    #creation_grille {
+        padding: var(--espace-3);
+    }
+
+    /* À la souris, les idées passent à la ligne au lieu de défiler */
+    #creation_idees {
+        flex-wrap: wrap;
+    }
+}
+
+/* Pliable à moitié ouvert, comme un livre : rien ne tombe dans la pliure */
+@media (horizontal-viewport-segments: 2) {
+    #making_view {
+        --case: clamp(24px, min((env(viewport-segment-width 0 0) - var(--gouttiere, 0px) - 50px) / 10, (var(--vue) - 50px) / 10), 56px);
+        display: grid;
+        grid-template: "grille entete" auto "grille panneau" 1fr / calc(env(viewport-segment-width 0 0) - var(--bord) - var(--gouttiere, 0px)) calc(env(viewport-segment-width 1 0) - var(--espace-2));
+        justify-content: start;
+        justify-items: center;
+        column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
+    }
+
+    #creation_grille {
+        grid-area: grille;
+        align-self: start;
+    }
+
+    #creation_entete {
+        grid-area: entete;
+    }
+
+    #creation_panneau {
+        grid-area: panneau;
+    }
+}

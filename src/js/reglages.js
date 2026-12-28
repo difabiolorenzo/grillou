@@ -1,0 +1,166 @@
+/*
+ * Paramètres du jeu, ouverts depuis le menu principal.
+ * Les choix sont dans reglages et enregistrés dans le navigateur (localStorage) à chaque changement.
+ * Les temps et l'objectif de chaque difficulté sont dans REGLES (partie.js).
+ */
+var CLE_REGLAGES = "grillou_reglages";
+
+var reglages = {
+    difficulte: 2, // 1 facile, 2 normal, 3 difficile
+    premier_mot: true, // un mot est offert au début d'une grille
+    sans_chrono: false,
+    sons: true,
+    contraste: null, // true ou false ; null tant que le joueur n'a rien choisi : le réglage de l'appareil décide
+    animations: "" // completes, rapides ou aucune ; vide tant que le joueur n'a rien choisi : le réglage de l'appareil décide
+};
+
+var mouvement_reduit = matchMedia("(prefers-reduced-motion: reduce)");
+var contraste_appareil = matchMedia("(prefers-contrast: more)");
+
+function chargerReglages() {
+    try {
+        var donnees = JSON.parse(localStorage.getItem(CLE_REGLAGES)) || {};
+    } catch (erreur) {
+        donnees = {}; // stockage refusé par le navigateur, ou contenu illisible
+    }
+    if ([1, 2, 3].includes(donnees.difficulte)) {
+        reglages.difficulte = donnees.difficulte;
+    }
+    reglages.premier_mot = donnees.premier_mot !== false;
+    reglages.sans_chrono = donnees.sans_chrono === true;
+    reglages.sons = donnees.sons !== false;
+    if (typeof donnees.contraste == "boolean") {
+        reglages.contraste = donnees.contraste;
+    }
+    if (["completes", "rapides", "aucune"].includes(donnees.animations)) {
+        reglages.animations = donnees.animations;
+    }
+}
+
+function changerReglage(nom, valeur) {
+    reglages[nom] = valeur;
+    try {
+        localStorage.setItem(CLE_REGLAGES, JSON.stringify(reglages));
+    } catch (erreur) {
+        // Le choix vaut quand même jusqu'à la fermeture du jeu
+    }
+    appliquerAffichage();
+    showParametres();
+}
+
+// Un exemple quand on les active, le silence tout de suite quand on les coupe
+function changerSons(actifs) {
+    changerReglage("sons", actifs);
+    showBoutonSon();
+    actifs ? jouerSon("juste") : couperSons();
+}
+
+// Bouton haut-parleur du menu, du jeu et de la création
+function showBoutonSon() {
+    bouton_son.setAttribute("aria-checked", reglages.sons);
+    bouton_son.title = reglages.sons ? "Couper le son" : "Remettre le son";
+}
+
+/* Contraste et animations */
+
+function getContraste() {
+    return reglages.contraste ?? contraste_appareil.matches;
+}
+
+function getAnimations() {
+    return reglages.animations || (mouvement_reduit.matches ? "aucune" : "completes");
+}
+
+// Attributs lus par main.css
+function appliquerAffichage() {
+    document.documentElement.dataset.contraste = getContraste() ? "eleve" : "normal";
+    document.documentElement.dataset.animations = getAnimations();
+}
+
+// Multiplie les attentes liées aux animations ; à garder égal à --vitesse (main.css)
+function getVitesse() {
+    return {completes: 1, rapides: .4, aucune: 0}[getAnimations()];
+}
+
+/* Fenêtre */
+
+function openParametres() {
+    chargerCreations();
+    ouvrirImport("parametres", false);
+    showParametres();
+    parametres.showModal();
+}
+
+function showParametres(message) {
+    var difficulte = getDifficulte();
+    parametres.querySelector(`[name=difficulte][value="${reglages.difficulte}"]`).checked = true;
+    parametres.querySelector(`[name=animations][value="${getAnimations()}"]`).checked = true;
+    parametres_premier_mot.checked = reglages.premier_mot;
+    parametres_sans_chrono.checked = reglages.sans_chrono;
+    parametres_sons.checked = reglages.sons;
+    parametres_contraste.checked = getContraste();
+    parametres_difficulte.textContent = `${difficulte.objectif} points, ` + (reglages.sans_chrono ? "sans limite de temps" : `${difficulte.temps_question} s par question, ${difficulte.temps_mot} s par mot`);
+
+    var nombre = getGrillesRemplies().length;
+    parametres_compte.textContent = nombre == 0
+        ? "Aucune grille créée sur cet appareil."
+        : `${compter(nombre, "grille")}, sur cet appareil seulement. ${nombre > 1 ? "Copiez-les pour les" : "Copiez-la pour la"} garder ailleurs.`;
+    parametres_copier.disabled = nombre == 0;
+    parametres_effacer.disabled = nombre == 0;
+    parametres_effacer.textContent = "Effacer toutes mes grilles";
+    parametres_info.textContent = message || "";
+    if (message) {
+        parametres_info.scrollIntoView({block: "nearest"});
+    }
+}
+
+/* Mes grilles */
+
+function getGrillesRemplies() {
+    return creation.grilles.filter(grille => grille.mots.length > 0);
+}
+
+function exporterGrilles() {
+    var grilles = getGrillesRemplies();
+    var code = "[\n" + grilles.map(getCode).join(",\n") + "\n]";
+    copierTexte("parametres", code).then(
+        () => showParametres(`Code de ${compter(grilles.length, "grille")} copié. Gardez-le dans une note, ou importez-le dans Grillou sur un autre appareil.`),
+        () => showParametres("Copie refusée : sélectionnez le code et copiez-le.")
+    );
+}
+
+// Ajoute les grilles du code à celles de l'appareil, sans doubler celles qui y sont déjà
+function importerGrilles() {
+    try {
+        var lues = lireGrilles(parametres_code.value);
+    } catch (erreur) {
+        showParametres(erreur.message);
+        return;
+    }
+    var ouverte = creation.ouverte;
+    var connues = new Set(creation.grilles.map(getCode));
+    var nouvelles = lues.filter(grille => !connues.has(getCode(grille)));
+    nouvelles.forEach(grille => ajouterGrille(grille));
+    creation.ouverte = ouverte; // la grille en cours de création reste ouverte
+    enregistrerCreations();
+    ouvrirImport("parametres", false);
+    showParametres(creation.panne
+        || (nouvelles.length == 0 ? "Vous avez déjà ces grilles." : `${compter(nouvelles.length, "grille")} de plus dans vos grilles.`));
+}
+
+// Demande un second appui, car les grilles effacées ne reviennent pas
+function effacerGrilles() {
+    if (parametres_effacer.textContent != "Confirmer : tout effacer") {
+        parametres_effacer.textContent = "Confirmer : tout effacer";
+        return;
+    }
+    creation.grilles = [];
+    ajouterGrille();
+    ouvrirGrille(creation.ouverte);
+    showParametres(creation.panne || "Toutes vos grilles sont effacées.");
+}
+
+chargerReglages();
+appliquerAffichage();
+mouvement_reduit.addEventListener("change", appliquerAffichage);
+contraste_appareil.addEventListener("change", appliquerAffichage);

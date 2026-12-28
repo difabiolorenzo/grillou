@@ -1,0 +1,1156 @@
+/* Couleurs, espacements et durées du système de design Grillou */
+:root {
+    --fond-haut: #06126e;
+    --fond-milieu: #1560cc;
+    --fond-horizon: #74d2ff;
+    --fond-bas: #1457bd;
+    --fond-profond: #050b4a;
+    --faisceau: #ffffff17;
+    --texte-clair: #ffffff;
+    --encre: #0b1a7a;
+    --case-a-trouver-haut: #ffee1f;
+    --case-a-trouver-bas: #f59a0c;
+    --case-reflet: #ffffff59;
+    --case-trouvee: #ffffff;
+    --case-manquee-haut: #cfd2da;
+    --case-manquee-bas: #6b6e7a;
+    --case-active-haut: #ee5a14;
+    --case-active-bas: #cf3605;
+    --case-gagnee-haut: #ffee1f;
+    --case-gagnee-bas: #f7b50e;
+    --bandeau-haut: #ffffff;
+    --bandeau-bas: #d3daf8;
+    --bandeau-cadre: #ffffff73;
+    --reponse-fond: #08125c;
+    --lettre-accent: #a63400;
+    --buzz: #c2142a;
+    --texte-alerte: #ff9aa5; /* rouge lisible sur reponse-fond, là où buzz est trop sombre */
+
+    --espace-1: 4px;
+    --espace-2: 8px;
+    --espace-3: 16px;
+    --espace-4: 24px;
+    --rayon-case: 3px;
+    --rayon-bandeau: 10px;
+    --rayon-carte: 16px;
+    --ombre-bandeau: 0 6px 18px #050b4a66;
+
+    --vitesse: 1; /* multiplie les durées, voir data-animations plus bas et getVitesse */
+    --duree-moyenne: calc(420ms * var(--vitesse));
+    --duree-longue: calc(900ms * var(--vitesse));
+    --decalage: calc(60ms * var(--vitesse));
+    --courbe-arrivee: cubic-bezier(.2, .8, .3, 1);
+    --courbe-rebond: cubic-bezier(.3, 1.5, .5, 1);
+
+    --police: "Montserrat", "Segoe UI", sans-serif;
+    /* Côté d'une case : s'adapte à la largeur et à la hauteur de l'écran */
+    --case: clamp(20px, min((100vw - 122px) / 10, (100dvh - 520px) / 10), 56px);
+}
+
+/* Animations choisies dans les paramètres (attribut posé par appliquerAffichage) */
+:root[data-animations=rapides] {
+    --vitesse: .4;
+}
+
+/* Finale : le décor passe au violet et les cases au cyan */
+body.finale {
+    --fond-haut: #26085f;
+    --fond-milieu: #4a16a6;
+    --fond-horizon: #b06cf5;
+    --fond-bas: #5a1cb0;
+    --fond-profond: #17044a;
+    --case-a-trouver-haut: #35dcff;
+    --case-a-trouver-bas: #0f7fe6;
+}
+
+/* Contraste élevé : fond noir, aplats sans dégradé ni transparence. Sur body, pour passer aussi devant les couleurs de la finale */
+:root[data-contraste=eleve] body {
+    --fond-haut: #000000;
+    --fond-milieu: #000000;
+    --fond-horizon: #000000;
+    --fond-bas: #000000;
+    --fond-profond: #000000;
+    --faisceau: #00000040;
+    --encre: #000000;
+    --case-a-trouver-haut: #ffc400;
+    --case-a-trouver-bas: #ffc400;
+    --case-reflet: #ffffff00;
+    --case-manquee-haut: #b4b4b4;
+    --case-manquee-bas: #b4b4b4;
+    --case-active-haut: #a62b00;
+    --case-active-bas: #a62b00;
+    --case-gagnee-haut: #ffee1f;
+    --case-gagnee-bas: #ffee1f;
+    --bandeau-bas: #ffffff;
+    --bandeau-cadre: #ffffff;
+    --reponse-fond: #000000;
+    --lettre-accent: #8a1c00;
+    --buzz: #a50e22;
+}
+
+:root[data-contraste=eleve] body.finale {
+    --case-a-trouver-haut: #35dcff;
+    --case-a-trouver-bas: #35dcff;
+}
+
+:root[data-contraste=eleve] ::placeholder {
+    color: var(--encre);
+    opacity: .75;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    font-family: var(--police);
+    color: var(--texte-clair);
+    --decor:
+        linear-gradient(112deg, transparent 57%, var(--faisceau) 57.1% 66%, transparent 66.1% 69%, var(--faisceau) 69.1% 71%, transparent 71.1%),
+        linear-gradient(180deg, var(--fond-haut), var(--fond-milieu) 56%, var(--fond-horizon) 67.6%, var(--fond-bas) 68%, var(--fond-profond))
+        fixed;
+    background: var(--decor);
+    --bord: var(--espace-2); /* écart du bouton Menu principal avec le coin de l'écran */
+}
+
+@media (min-width: 1000px) and (min-height: 640px) {
+    body:not(.tactile) {
+        --bord: var(--espace-4);
+    }
+}
+
+/* Vues : chaque écran arrive par un volet oblique, parallèle aux faisceaux */
+.view_page {
+    position: relative;
+    min-height: 100dvh;
+    width: 100%;
+    padding: var(--espace-3) var(--espace-4) var(--espace-4);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: var(--espace-4);
+    animation: volet var(--duree-longue) cubic-bezier(.7, 0, .2, 1) backwards;
+}
+
+@keyframes volet {
+    from { clip-path: polygon(0 0, 0 0, -40% 100%, -40% 100%); }
+    to { clip-path: polygon(0 0, 140% 0, 100% 100%, -40% 100%); }
+}
+
+/* Boutons et champs */
+.grillou-btn {
+    min-height: 48px;
+    padding: 8px 20px;
+    border: 3px solid var(--encre);
+    border-radius: var(--rayon-bandeau);
+    font: 700 1.0625rem/1.2 var(--police);
+    color: var(--encre);
+    background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas));
+    cursor: pointer;
+}
+
+.grillou-btn:hover {
+    background: var(--bandeau-haut);
+}
+
+/* Retour au menu principal : toujours dans le coin en haut à gauche, sur tous les écrans */
+:is(.view_page, .fenetre) .grillou-btn.accueil.accueil, #bouton_son {
+    position: absolute;
+    top: var(--bord);
+    left: var(--bord);
+    grid-area: auto; /* dans une grille, il se place quand même depuis le coin */
+    display: grid;
+    place-content: center;
+    width: 48px;
+    height: 48px;
+    min-height: 0;
+    padding: 0;
+}
+
+:is(.accueil, #bouton_son) svg {
+    width: 26px;
+    height: 26px;
+    fill: currentColor;
+}
+
+/* Son : dans l'autre coin en haut, sur le menu, le jeu et la création */
+#bouton_son {
+    right: var(--bord);
+    left: auto;
+    z-index: 1;
+}
+
+#bouton_son :is(.ondes, .croix) {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+}
+
+#bouton_son[aria-checked=true] .croix, #bouton_son[aria-checked=false] .ondes {
+    display: none;
+}
+
+.grillou-btn.principal {
+    background: linear-gradient(var(--case-gagnee-haut), var(--case-gagnee-bas));
+}
+
+.grillou-btn.principal:hover {
+    background: var(--case-gagnee-haut);
+}
+
+.grillou-btn:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.grillou-btn:focus-visible, input:focus-visible {
+    outline: 3px solid var(--encre);
+    box-shadow: 0 0 0 6px var(--texte-clair);
+}
+
+input[type=text], input[type=number] {
+    min-height: 48px;
+    width: 100%;
+    padding: 6px 14px;
+    border: 3px solid var(--encre);
+    border-radius: var(--rayon-bandeau);
+    font: 700 1.25rem/1.2 var(--police);
+    text-transform: uppercase;
+    color: var(--encre);
+    background: var(--bandeau-haut);
+}
+
+.actions_hotbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-2);
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: auto;
+    padding: 0 56px; /* place des boutons Menu principal et du son */
+}
+
+#game_view {
+    padding: var(--bord) var(--bord) var(--espace-3);
+}
+
+.actions_hotbar h3 {
+    margin: 0;
+}
+
+/* Action qui supprime */
+.grillou-btn.danger {
+    color: var(--buzz);
+}
+
+/* Fenêtre : paramètres et grille du mode création */
+.fenetre {
+    width: min(480px, calc(100vw - 16px));
+    max-width: none; /* le navigateur garde sinon une marge plus large */
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    padding: 12px;
+    border: 2px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-carte);
+    color: var(--texte-clair);
+    background: var(--reponse-fond);
+}
+
+.fenetre:modal {
+    overscroll-behavior: contain;
+}
+
+.fenetre::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: color-mix(in srgb, var(--fond-profond) 78%, transparent);
+}
+
+.fenetre[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+.fenetre h1 {
+    margin: 0;
+    padding-left: 14px;
+    font-size: clamp(1.25rem, 6.6vw, 1.625rem);
+    font-weight: 800;
+}
+
+.fenetre .creation_ligne {
+    align-items: center;
+}
+
+.fenetre .creation_ligne h1 + button {
+    flex: none;
+}
+
+.fenetre p {
+    margin: 0;
+    font-size: .9375rem;
+    line-height: 1.35;
+}
+
+.fenetre_info:empty {
+    display: none;
+}
+
+.fenetre_info {
+    padding: 8px 12px;
+    border-radius: var(--rayon-bandeau);
+    font-weight: 700;
+    color: var(--encre);
+    background: var(--bandeau-haut);
+}
+
+.code {
+    width: 100%;
+    min-height: 88px;
+    padding: 8px 12px;
+    border: 3px solid var(--encre);
+    border-radius: var(--rayon-bandeau);
+    font: 500 1rem/1.35 var(--police);
+    color: var(--encre);
+    background: var(--bandeau-haut);
+    resize: vertical;
+}
+
+/* Paramètres, bibliothèque et crédits : la fenêtre prend tout l'écran, comme les autres vues */
+.fenetre.ecran {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    padding: var(--bord) var(--bord) var(--espace-4);
+    border: 0;
+    border-radius: 0;
+    background: var(--decor);
+    animation: volet var(--duree-longue) cubic-bezier(.7, 0, .2, 1) backwards;
+}
+
+.fenetre.ecran[open] {
+    grid-template-columns: minmax(0, 480px);
+    place-content: start center;
+}
+
+.fenetre.ecran h1 {
+    padding: 0 56px;
+    line-height: 48px;
+    text-align: center;
+}
+
+.fenetre.ecran .effacer {
+    background: var(--fond-profond);
+}
+
+/* Contenu d'une fenêtre : des blocs, avec des choix en boutons accolés et des interrupteurs */
+.bloc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace-3);
+    min-width: 0;
+    padding: 14px 12px;
+    border: 2px solid transparent;
+    border-radius: var(--rayon-carte);
+    background: color-mix(in srgb, var(--texte-clair) 9%, var(--reponse-fond));
+}
+
+:root[data-contraste=eleve] .bloc {
+    border-color: var(--texte-clair);
+    background: var(--reponse-fond);
+}
+
+.bloc h2 {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.bloc p:not(.fenetre_info), .bloc small {
+    font-size: .9375rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--bandeau-bas);
+}
+
+.bloc fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.bloc legend, .interrupteur, .champ label {
+    padding: 0;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.segments {
+    display: flex;
+    gap: var(--espace-1);
+    margin: var(--espace-2) 0;
+    padding: var(--espace-1);
+    border: 2px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-bandeau);
+    background: var(--fond-profond);
+}
+
+.segments:last-child {
+    margin-bottom: 0;
+}
+
+.segments label {
+    position: relative;
+    flex: 1 1 auto;
+}
+
+/* Le vrai bouton radio couvre le segment, invisible : clavier et lecteurs d'écran le gardent */
+.segments input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.segments span {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    border-radius: 6px;
+    font-size: clamp(.75rem, 3.7vw, .9375rem);
+    font-weight: 700;
+}
+
+.segments input:checked + span {
+    font-weight: 800;
+    color: var(--encre);
+    background: linear-gradient(var(--case-gagnee-haut), var(--case-gagnee-bas));
+}
+
+.interrupteur {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--espace-3);
+    min-height: 48px;
+    cursor: pointer;
+}
+
+.interrupteur small {
+    display: block;
+    margin-top: 2px;
+}
+
+.interrupteur input {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 58px;
+    height: 34px;
+    margin: 0;
+    border: 2px solid var(--texte-clair);
+    border-radius: 17px;
+    background: var(--fond-profond);
+    cursor: pointer;
+}
+
+.interrupteur input::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--texte-clair);
+    transition: transform calc(150ms * var(--vitesse));
+}
+
+.interrupteur input:checked {
+    background: linear-gradient(var(--case-gagnee-haut), var(--case-gagnee-bas));
+}
+
+.interrupteur input:checked::before {
+    background: var(--encre);
+    transform: translateX(24px);
+}
+
+.champ {
+    display: grid;
+    gap: var(--espace-2);
+}
+
+.champ[hidden] {
+    display: none;
+}
+
+.effacer {
+    justify-self: center;
+    min-height: 48px;
+    padding: 8px var(--espace-3);
+    border: 0;
+    border-radius: var(--rayon-bandeau);
+    font: 700 1rem/1.2 var(--police);
+    color: var(--texte-alerte);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    background: none;
+    cursor: pointer;
+}
+
+.effacer:disabled {
+    display: none;
+}
+
+.segments input:focus-visible + span, .interrupteur input:focus-visible, .effacer:focus-visible, .code:focus-visible {
+    outline: 3px solid var(--encre);
+    box-shadow: 0 0 0 6px var(--texte-clair);
+}
+
+@media (min-width: 900px) {
+    .fenetre {
+        width: 860px;
+    }
+
+    .fenetre[open] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fenetre.ecran[open] {
+        grid-template-columns: repeat(2, minmax(0, 424px));
+    }
+
+    .fenetre > :not(.bloc), .bloc.large {
+        grid-column: 1 / -1;
+    }
+
+    /* Le texte à gauche, les deux boutons à droite */
+    .bloc.large {
+        flex-flow: row wrap;
+        align-items: center;
+    }
+
+    .bloc.large > * {
+        flex: 1 0 100%;
+    }
+
+    .bloc.large > p:not(.fenetre_info) {
+        flex: 1 1 0;
+    }
+
+    .bloc.large > .creation_ligne {
+        flex: 0 0 340px;
+    }
+}
+
+/* Menu principal */
+#menu_title {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 var(--espace-4);
+    font-size: clamp(1.5rem, 8vw, 5rem);
+}
+
+#menu_title span {
+    display: grid;
+    place-items: center;
+    width: 1.2em;
+    height: 1.2em;
+    border-radius: .07em;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--encre);
+    background: linear-gradient(168deg, var(--case-reflet) 0 42%, transparent 42.5%), linear-gradient(var(--case-gagnee-haut), var(--case-gagnee-bas));
+    box-shadow: 0 .1em 0 var(--case-active-bas);
+    animation: tombe calc(var(--duree-longue) * .6) var(--courbe-rebond) backwards;
+    animation-delay: calc(var(--i) * var(--decalage) + 200ms * var(--vitesse));
+}
+
+#menu_title span:nth-child(even) {
+    background: var(--case-trouvee);
+    transform: translateY(.14em);
+}
+
+@keyframes tombe {
+    from { transform: translateY(-140%) rotate(-8deg); opacity: 0; }
+}
+
+#menu_buttons {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace-3);
+    width: min(20rem, 80vw);
+}
+
+#menu_buttons button {
+    min-height: 60px;
+    font-size: 1.375rem;
+}
+
+#menu_credits {
+    border: 0;
+    border-radius: var(--rayon-bandeau);
+    font: 700 1.125rem/1.2 var(--police);
+    color: var(--texte-clair);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    background: none;
+    cursor: pointer;
+}
+
+#menu_buttons #menu_credits {
+    min-height: 48px;
+    font-size: 1.125rem;
+}
+
+#menu_credits:focus-visible, .bloc a:focus-visible, .biblio_grille summary:focus-visible {
+    outline: 3px solid var(--texte-clair);
+    outline-offset: 2px;
+}
+
+/* Crédits */
+.bloc a {
+    color: var(--texte-clair);
+    font-weight: 700;
+    text-underline-offset: 3px;
+}
+
+/* Bibliothèque */
+#biblio_mots, #biblio_creees, #biblio_jouees {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espace-2);
+}
+
+#bibliotheque [hidden] {
+    display: none;
+}
+
+/* Reste en haut quand la liste défile */
+#biblio_recherche {
+    position: sticky;
+    z-index: 1;
+    top: var(--espace-2);
+    font-size: 1.0625rem;
+    text-transform: none;
+}
+
+.biblio_mots {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espace-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.biblio_mots li {
+    padding: 8px 12px;
+    border-radius: var(--rayon-bandeau);
+    font-size: .9375rem;
+    font-weight: 500;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    background: color-mix(in srgb, var(--fond-profond) 78%, transparent);
+}
+
+/* Les 600 mots ne sont dessinés qu'à l'approche de l'écran */
+#biblio_liste li:nth-child(n + 25) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 56px;
+}
+
+.biblio_mots strong {
+    display: block;
+    font-weight: 800;
+}
+
+ol.biblio_mots {
+    counter-reset: mot;
+}
+
+ol.biblio_mots strong::before {
+    counter-increment: mot;
+    content: counter(mot) ". ";
+}
+
+.biblio_grille {
+    padding: 0 12px;
+    border: 2px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-bandeau);
+}
+
+.biblio_grille[open] {
+    padding-bottom: 12px;
+}
+
+.biblio_grille summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 0;
+    border-radius: var(--rayon-case);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    list-style: none;
+    cursor: pointer;
+}
+
+.biblio_grille summary::-webkit-details-marker {
+    display: none;
+}
+
+.biblio_grille summary::before {
+    content: "";
+    flex: none;
+    width: 12px;
+    height: 14px;
+    background: var(--case-gagnee-haut);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    transition: rotate calc(150ms * var(--vitesse));
+}
+
+.biblio_grille[open] summary::before {
+    rotate: 90deg;
+}
+
+.biblio_grille small {
+    display: block;
+    margin-top: 2px;
+}
+
+.biblio_grille .grillou-btn {
+    width: 100%;
+    margin-top: 12px;
+}
+
+.biblio_dessin {
+    --case: clamp(20px, (100vw - 104px) / 10, 34px);
+    display: grid;
+    grid-template-columns: repeat(10, var(--case));
+    justify-content: center;
+    gap: 2px;
+    margin-bottom: 12px;
+}
+
+.biblio_dessin span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--case);
+    height: var(--case);
+    border-radius: var(--rayon-case);
+    font-size: calc(var(--case) * .7);
+    font-weight: 800;
+    line-height: 1;
+}
+
+.biblio_dessin .cell_number {
+    font-size: calc(var(--case) * .5);
+}
+
+@media (min-width: 900px) {
+    #bibliotheque[open] {
+        grid-template-columns: minmax(0, 860px);
+    }
+
+    .biblio_mots {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Dans une grille, l'ordre des numéros se lit de haut en bas */
+    .biblio_grille .biblio_mots {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Mode jeu */
+#game_layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--espace-4);
+    width: 100%;
+    margin-bottom: auto;
+}
+
+#game_question {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--espace-4);
+    width: 100%;
+    max-width: 760px;
+}
+
+#game_actions {
+    width: 100%;
+}
+
+#partie_form, #partie_boutons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--espace-2);
+}
+
+#partie_form {
+    flex-wrap: nowrap;
+    margin-bottom: var(--espace-2);
+}
+
+#partie_form[hidden] {
+    display: none;
+}
+
+#partie_reponse {
+    flex: 0 1 280px;
+    min-width: 0;
+}
+
+/* Grille au-dessus des questions : elle laisse aussi la place du Grand saut */
+@media (max-width: 999px) {
+    #game_view {
+        --case: clamp(20px, min((100vw - 122px) / 10, (100dvh - 665px) / 10), 56px);
+    }
+}
+
+/* Numéros des mots possibles, sous la réponse : mêmes couleurs que dans la grille */
+#partie_mots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--espace-2);
+    margin-top: var(--espace-3);
+}
+
+#partie_mots[hidden] {
+    display: none;
+}
+
+.partie_mot {
+    min-width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 2px solid var(--texte-clair);
+    border-radius: var(--rayon-case);
+    font: 800 1.5rem/1 var(--police);
+    color: var(--encre);
+    background: var(--case-gagnee-haut);
+    cursor: pointer;
+}
+
+.partie_mot:hover {
+    color: var(--texte-clair);
+    background: var(--case-active-bas);
+}
+
+/* Grand saut : action rare et risquée, rouge et à l'écart des boutons courants */
+#partie_saut {
+    display: flex;
+    flex-wrap: wrap;
+    place-content: center;
+    align-items: baseline;
+    gap: 2px 12px;
+    width: 100%;
+    margin-top: var(--espace-4);
+    padding: 12px var(--espace-3);
+    border: 3px solid var(--texte-clair);
+    border-radius: var(--rayon-bandeau);
+    font: 800 1.375rem/1.2 var(--police);
+    color: var(--texte-clair);
+    background: var(--buzz);
+    box-shadow: var(--ombre-bandeau);
+    cursor: pointer;
+}
+
+#partie_saut[hidden] {
+    display: none;
+}
+
+#partie_saut small {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+#partie_saut:hover {
+    color: var(--buzz);
+    background: var(--texte-clair);
+}
+
+.partie_mot:focus-visible, #partie_saut:focus-visible {
+    outline: 3px solid var(--encre);
+    box-shadow: 0 0 0 6px var(--texte-clair);
+}
+
+/* Score, étape et temps */
+#partie_infos {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--espace-3);
+    width: 100%;
+}
+
+#partie_etape {
+    margin: 0;
+    padding: var(--espace-2) 12px;
+    border-radius: var(--rayon-bandeau);
+    background: color-mix(in srgb, var(--fond-profond) 78%, transparent);
+    text-align: center;
+    font-size: clamp(1rem, 2.4vw, 1.25rem);
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.partie_boite {
+    display: grid;
+    justify-items: center;
+    min-width: 96px;
+}
+
+.partie_boite small {
+    padding: 4px 12px;
+    border-radius: var(--rayon-case) var(--rayon-case) 0 0;
+    font-size: .875rem;
+    font-weight: 700;
+    line-height: 1.2;
+    background: var(--reponse-fond);
+}
+
+.partie_boite b {
+    width: 100%;
+    padding: 6px 12px;
+    border: 4px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-bandeau);
+    text-align: center;
+    font-size: clamp(1.75rem, 5vw, 2.75rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    color: var(--encre);
+    background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas)) padding-box;
+}
+
+#partie_chrono:not(.actif) {
+    display: none;
+}
+
+#partie_chrono b {
+    color: var(--texte-clair);
+    background: var(--reponse-fond);
+}
+
+#partie_chrono.urgent b {
+    background: var(--buzz);
+    animation: battement 1s ease-out infinite;
+}
+
+.partie_boite.gain b {
+    animation: gain var(--duree-moyenne) var(--courbe-rebond);
+}
+
+@keyframes battement {
+    0% { transform: scale(1.1); }
+    35% { transform: none; }
+}
+
+@keyframes gain {
+    40% { transform: scale(1.18); color: var(--lettre-accent); }
+}
+
+#definition_find {
+    width: 100%;
+}
+
+#definition_placeholder {
+    position: relative;
+    z-index: 1;
+    padding: 6px;
+    border-radius: var(--rayon-bandeau);
+    background: var(--bandeau-cadre);
+    box-shadow: var(--ombre-bandeau);
+}
+
+#definition_question {
+    align-content: center;
+    min-height: 4.6rem;
+    padding: 8px var(--espace-3);
+    border-radius: 6px;
+    text-align: center;
+    font-weight: 700;
+    font-size: clamp(1.125rem, 2.8vw, 1.625rem);
+    line-height: 1.2;
+    color: var(--encre);
+    background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas));
+}
+
+#definition_question, #definition_explication {
+    display: block;
+}
+
+/* Propositions d'une question : lettres ou syllabes à compléter */
+#definition_propos {
+    display: block;
+    margin-top: 6px;
+    padding: 6px;
+    border-radius: 6px;
+    text-align: center;
+    font-size: clamp(1.25rem, 3.2vw, 1.875rem);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: .12em;
+    background: var(--reponse-fond);
+}
+
+#definition_propos[hidden] {
+    display: none;
+}
+
+span#definition_hiding {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 3px;
+}
+
+/* La question s'ouvre depuis un trait */
+#definition_find.entre #definition_placeholder {
+    animation: ouvre var(--duree-moyenne) var(--courbe-arrivee) backwards;
+}
+
+#definition_find.entre #definition_question {
+    animation: texte var(--duree-moyenne) linear backwards;
+}
+
+@keyframes ouvre {
+    from { transform: scale(0, .1); }
+    70% { transform: scale(1, .1); }
+}
+
+@keyframes texte {
+    from, 75% { color: transparent; }
+}
+
+/* La réponse glisse sous la question */
+#definition_reponse {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-2);
+    width: 86%;
+    margin: 0 auto;
+    padding: 8px 6px 6px;
+    border-radius: 0 0 var(--rayon-bandeau) var(--rayon-bandeau);
+    font-size: clamp(1.0625rem, 2.6vw, 1.375rem);
+    font-weight: 800;
+    line-height: 1.2;
+    background: var(--reponse-fond);
+    transition: transform var(--duree-moyenne) var(--courbe-arrivee), opacity var(--duree-moyenne), visibility var(--duree-moyenne);
+}
+
+#definition_reponse.hided {
+    transform: translateY(-100%);
+    opacity: 0;
+    visibility: hidden;
+}
+
+#definition_lettre {
+    min-width: 2.75rem;
+    text-align: center;
+    font-size: 1.875rem;
+    line-height: 1;
+}
+
+#definition_explication {
+    flex: 1;
+    padding: 6px;
+    border-radius: 6px;
+    text-align: center;
+    letter-spacing: .04em;
+    color: var(--encre);
+    background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas));
+}
+
+span#definition_highlight {
+    color: var(--lettre-accent);
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 3px;
+}
+
+/* Écran large : la question passe à droite, la grille garde de grandes cases */
+@media (min-width: 1000px) {
+    :root {
+        --case: clamp(24px, min((100vw - 600px) / 10, (100dvh - 190px) / 10), 56px);
+    }
+
+    #game_layout {
+        flex-direction: row;
+        justify-content: center;
+    }
+
+    /* Le score en haut et le Grand saut en bas, alignés sur la grille */
+    #game_question {
+        align-self: stretch;
+        max-width: 560px;
+    }
+
+    #game_actions {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    #partie_saut {
+        margin-top: auto;
+    }
+}
+
+/* Téléphone : boutons plus compacts, pour garder la grille et la question à l'écran */
+@media (max-width: 600px) {
+    .view_page {
+        gap: var(--espace-3);
+    }
+
+    .actions_hotbar .grillou-btn, #game_actions .grillou-btn {
+        padding: 8px 12px;
+        font-size: .9375rem;
+    }
+
+    #game_layout, #game_question {
+        gap: var(--espace-3);
+    }
+
+    #partie_infos {
+        gap: var(--espace-2);
+    }
+
+    .partie_boite {
+        min-width: 80px;
+    }
+
+    #definition_reponse.hided {
+        display: none;
+    }
+}
+
+:root[data-animations=aucune] *, :root[data-animations=aucune] *::before, :root[data-animations=aucune] *::after {
+    animation: none !important;
+    transition: none !important;
+}

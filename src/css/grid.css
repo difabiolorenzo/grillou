@@ -1,0 +1,320 @@
+/* La grille de jeu est un tableau affiché en grille CSS de 10 colonnes */
+#game_grid {
+    display: grid;
+    grid-template-columns: repeat(10, var(--case));
+    gap: var(--espace-1);
+    padding: var(--espace-3);
+    border: 2px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-carte);
+    background: color-mix(in srgb, var(--fond-profond) 62%, transparent);
+}
+
+#game_grid tbody, #game_grid tr {
+    display: contents;
+}
+
+#game_grid td {
+    display: block;
+    padding: 0;
+}
+
+td div {
+    position: relative;
+    isolation: isolate;
+    width: var(--case);
+    height: var(--case);
+    display: grid;
+    place-items: center;
+    border-radius: var(--rayon-case);
+    font-weight: 800;
+    font-size: calc(var(--case) * .83);
+    line-height: 1;
+    user-select: none;
+}
+
+/* États d'une case */
+.cell_yellow {
+    background:
+        linear-gradient(168deg, var(--case-reflet) 0 42%, transparent 42.5%) center / 100% 100% no-repeat,
+        linear-gradient(var(--case-a-trouver-haut), var(--case-a-trouver-bas)) center / 100% 100% no-repeat;
+}
+
+.cell_gray {
+    color: var(--encre);
+    background:
+        repeating-linear-gradient(135deg, transparent 0 6px, var(--faisceau) 6px 9px),
+        linear-gradient(var(--case-manquee-haut), var(--case-manquee-bas));
+}
+
+.cell_white {
+    color: var(--encre);
+    background: var(--case-trouvee);
+}
+
+/* Numéro d'un mot : sa flèche touche la première case et donne le sens de lecture */
+.cell_number {
+    border: 2px solid var(--texte-clair);
+    font-size: calc(var(--case) * .56);
+    color: var(--texte-clair);
+    background: var(--fond-profond);
+    transform: scale(.84);
+}
+
+.cell_number::after {
+    content: "";
+    position: absolute;
+    background: var(--texte-clair);
+}
+
+.cell_number.h::after {
+    left: calc(100% + 1px);
+    top: 22%;
+    width: calc(9.5% + 5px);
+    height: 56%;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.cell_number.v::after {
+    top: calc(100% + 1px);
+    left: 22%;
+    width: 56%;
+    height: calc(9.5% + 5px);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/*
+ * Construction de la grille de jeu.
+ * Les anneaux de cases partent du centre (--anneau, posé par fillGameGrid).
+ * Dans chaque case : un carré jaune s'ouvre en cadre, un cadre blanc le remplace en tournant d'un quart de tour, puis le jaune remplit la case.
+ * Durée totale : 450 ms d'attente + 4 anneaux × 210 ms + 1150 ms, soit environ 2,4 s. startPartie retire ensuite la classe construction.
+ */
+#game_grid.construction .cell_yellow {
+    --construction: calc(1150ms * var(--vitesse));
+    --depart: calc((450ms + var(--anneau, 0) * 210ms) * var(--vitesse));
+    animation: remplissage var(--construction) var(--depart) backwards;
+}
+
+#game_grid.construction .cell_yellow::before, #game_grid.construction .cell_yellow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    animation: cadre var(--construction) linear var(--depart) backwards;
+}
+
+#game_grid.construction .cell_yellow::before {
+    background: var(--case-a-trouver-haut);
+}
+
+#game_grid.construction .cell_yellow::after {
+    inset: 8%;
+    background: var(--case-trouvee);
+    animation-name: cadre_blanc;
+}
+
+@keyframes remplissage {
+    0%, 60% { background-size: 0 0; animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+    100% { background-size: 100% 100%; }
+}
+
+@keyframes cadre {
+    0% { opacity: 1; transform: scale(0); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%); }
+    18% { opacity: 1; transform: none; clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%); }
+    40% { opacity: 1; transform: none; clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 5% 5%, 95% 5%, 95% 95%, 5% 95%, 5% 5%); }
+    62% { opacity: 0; transform: none; clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 5% 5%, 95% 5%, 95% 95%, 5% 95%, 5% 5%); }
+}
+
+@keyframes cadre_blanc {
+    0%, 32% { opacity: 1; transform: scale(0); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%); }
+    46% { opacity: 1; transform: scale(.7); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 40% 40%, 60% 40%, 60% 60%, 40% 60%, 40% 40%); }
+    66% { opacity: 1; transform: rotate(90deg); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 9% 9%, 91% 9%, 91% 91%, 9% 91%, 9% 9%); }
+    90% { opacity: 1; transform: rotate(90deg); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 9% 9%, 91% 9%, 91% 91%, 9% 91%, 9% 9%); }
+    100% { opacity: 0; transform: rotate(90deg); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 9% 9%, 91% 9%, 91% 91%, 9% 91%, 9% 9%); }
+}
+
+/* Finale : la grille reste cachée pendant le choix des lettres, puis se construit */
+#game_grid.cachee {
+    grid-auto-rows: var(--case);
+}
+
+#game_grid.cachee td div {
+    display: none;
+}
+
+/* Les numéros arrivent quand la grille est posée */
+#game_grid .cell_number {
+    animation: numero var(--duree-moyenne) var(--courbe-arrivee) calc(2.2s * var(--vitesse)) backwards;
+}
+
+@keyframes numero {
+    from { opacity: 0; transform: scale(.4); }
+}
+
+/* Lettre trouvée : la case se retourne (--i, posé par displayLetter) */
+.cell_white.revele {
+    animation: retourne var(--duree-moyenne) var(--courbe-arrivee) calc(var(--i, 0) * var(--decalage)) backwards;
+}
+
+@keyframes retourne {
+    0%, 45% { color: transparent; background: linear-gradient(var(--case-a-trouver-haut), var(--case-a-trouver-bas)); }
+    0% { transform: none; }
+    45% { transform: rotateX(90deg); }
+    46% { transform: rotateX(-90deg); color: var(--encre); background: var(--case-trouvee); }
+}
+
+/* Mot trouvé : une vague orange le traverse, puis il devient blanc (--i, posé par displayWord) */
+.cell_white.vague {
+    animation: vague var(--duree-longue) var(--courbe-arrivee) calc(var(--i, 0) * var(--decalage)) backwards;
+}
+
+.cell_white.vague::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0;
+    background: linear-gradient(var(--case-active-haut), var(--case-active-bas));
+    animation: eclat var(--duree-longue) linear calc(var(--i, 0) * var(--decalage)) backwards;
+}
+
+@keyframes vague {
+    0%, 14% { background: linear-gradient(var(--case-a-trouver-haut), var(--case-a-trouver-bas)); }
+    0% { transform: none; color: transparent; }
+    16% { background: var(--case-trouvee); }
+    20% { transform: scale(1.14); color: var(--texte-clair); }
+    65% { transform: none; color: var(--texte-clair); }
+}
+
+@keyframes eclat {
+    0% { opacity: 0; }
+    15%, 60% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/*
+ * Mot manqué : toutes ses cases se retournent en gris, en vague (--i, posé par retournerMotManque).
+ * .manque : la case reste grise. .manque_retour : elle se retourne une deuxième fois et reprend sa couleur.
+ * Le voile (::after) cache la couleur réelle de la case, sous la lettre.
+ */
+:is(.manque, .manque_retour)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    opacity: 0;
+}
+
+.manque {
+    animation: manque var(--duree-moyenne) linear calc(var(--i, 0) * var(--decalage)) backwards;
+}
+
+.manque::after {
+    background:
+        linear-gradient(168deg, var(--case-reflet) 0 42%, transparent 42.5%),
+        linear-gradient(var(--case-a-trouver-haut), var(--case-a-trouver-bas));
+    animation: voile_jaune var(--duree-moyenne) linear calc(var(--i, 0) * var(--decalage)) backwards;
+}
+
+.manque_retour {
+    animation: manque_retour calc(var(--duree-moyenne) * 3) linear calc(var(--i, 0) * var(--decalage)) backwards;
+}
+
+.manque_retour::after {
+    background:
+        repeating-linear-gradient(135deg, transparent 0 6px, var(--faisceau) 6px 9px),
+        linear-gradient(var(--case-manquee-haut), var(--case-manquee-bas));
+    animation: voile_gris calc(var(--duree-moyenne) * 3) linear calc(var(--i, 0) * var(--decalage)) backwards;
+}
+
+@keyframes manque {
+    0% { transform: none; }
+    45% { transform: rotateX(90deg); }
+    45.1% { transform: rotateX(-90deg); }
+}
+
+@keyframes voile_jaune {
+    0%, 45% { opacity: 1; }
+    45.1% { opacity: 0; }
+}
+
+@keyframes manque_retour {
+    0%, 33%, 67% { transform: none; }
+    15%, 82% { transform: rotateX(90deg); }
+    15.1%, 82.1% { transform: rotateX(-90deg); }
+}
+
+@keyframes voile_gris {
+    0%, 15%, 82.1% { opacity: 0; }
+    15.1%, 82% { opacity: 1; }
+}
+
+/* Mauvaise réponse */
+.secoue {
+    animation: secoue var(--duree-moyenne) linear !important;
+}
+
+@keyframes secoue {
+    20%, 60% { transform: translateX(-9%); }
+    40%, 80% { transform: translateX(9%); }
+}
+
+/* Finale gagnée : les cases passent en or */
+#game_grid.gagnee .cell_white {
+    background: linear-gradient(var(--case-gagnee-haut), var(--case-gagnee-bas));
+}
+
+/* Mot choisi : le reste de la grille pâlit */
+#game_grid :is(.cell_yellow, .cell_white, .cell_gray) {
+    transition: opacity var(--duree-moyenne);
+}
+
+#game_grid.focus :is(.cell_yellow, .cell_white, .cell_gray):not(.en_jeu) {
+    opacity: .4;
+}
+
+/* Contraste élevé : le reste de la grille reste lisible, le mot choisi est encadré */
+:root[data-contraste=eleve] #game_grid.focus :is(.cell_yellow, .cell_white, .cell_gray):not(.en_jeu) {
+    opacity: .6;
+}
+
+:root[data-contraste=eleve] #game_grid.focus .en_jeu {
+    outline: 2px solid var(--texte-clair);
+}
+
+/* Le numéro est un bouton : il affiche la définition du mot */
+button.grid_number {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+    cursor: pointer;
+}
+
+button.grid_number:disabled {
+    cursor: default;
+}
+
+/* Mot que le joueur peut choisir */
+#game_grid .cell_number:has(button:enabled) {
+    color: var(--encre);
+    background: var(--case-gagnee-haut);
+}
+
+#game_grid .cell_number:has(button:enabled):hover {
+    color: var(--texte-clair);
+    background: var(--case-active-bas);
+}
+
+#game_grid .cell_number:focus-within:has(:focus-visible) {
+    outline: 3px solid var(--texte-clair);
+    outline-offset: 2px;
+}
+
+button.grid_number:focus-visible {
+    outline: none;
+}
