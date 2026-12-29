@@ -1,0 +1,147 @@
+/* Couleurs, espacements et durées du système de design Grillou */
+:root {
+    --fond-haut: #06126e;
+    --fond-milieu: #1560cc;
+    --fond-horizon: #74d2ff;
+    --fond-bas: #1457bd;
+    --fond-profond: #050b4a;
+    --faisceau: #ffffff17;
+    --texte-clair: #ffffff;
+    --encre: #0b1a7a;
+    --case-a-trouver-haut: #ffee1f;
+    --case-a-trouver-bas: #f59a0c;
+    --case-reflet: #ffffff59;
+    --case-trouvee: #ffffff;
+    --case-manquee-haut: #cfd2da;
+    --case-manquee-bas: #6b6e7a;
+    --case-active-haut: #ee5a14;
+    --case-active-bas: #cf3605;
+    --case-gagnee-haut: #ffee1f;
+    --case-gagnee-bas: #f7b50e;
+    --bandeau-haut: #ffffff;
+    --bandeau-bas: #d3daf8;
+    --bandeau-cadre: #ffffff73;
+    --reponse-fond: #08125c;
+    --lettre-accent: #a63400;
+    --buzz: #c2142a;
+    --texte-alerte: #ff9aa5; /* rouge lisible sur reponse-fond, là où buzz est trop sombre */
+
+    --espace-1: 4px;
+    --espace-2: 8px;
+    --espace-3: 16px;
+    --espace-4: 24px;
+    --rayon-case: 3px;
+    --rayon-bandeau: 10px;
+    --rayon-carte: 16px;
+    --ombre-bandeau: 0 6px 18px #050b4a66;
+
+    --vitesse: 1; /* multiplie les durées, voir data-animations plus bas et getVitesse */
+    --duree-moyenne: calc(420ms * var(--vitesse));
+    --duree-longue: calc(900ms * var(--vitesse));
+    --decalage: calc(60ms * var(--vitesse));
+    --courbe-arrivee: cubic-bezier(.2, .8, .3, 1);
+    --courbe-rebond: cubic-bezier(.3, 1.5, .5, 1);
+
+    --police: "Montserrat", "Segoe UI", sans-serif;
+    /* Côté d'une case : s'adapte à la largeur et à la hauteur de l'écran */
+    --case: clamp(20px, min((100vw - 122px) / 10, (100dvh - 520px) / 10), 56px);
+}
+
+/* Animations choisies dans les paramètres (attribut posé par appliquerAffichage) */
+:root[data-animations=rapides] {
+    --vitesse: .4;
+}
+
+:root[data-animations=aucune] *, :root[data-animations=aucune] *::before, :root[data-animations=aucune] *::after {
+    animation: none !important;
+    transition: none !important;
+}
+
+/* Finale : le décor passe au violet et les cases au cyan */
+body.finale {
+    --fond-haut: #26085f;
+    --fond-milieu: #4a16a6;
+    --fond-horizon: #b06cf5;
+    --fond-bas: #5a1cb0;
+    --fond-profond: #17044a;
+    --case-a-trouver-haut: #35dcff;
+    --case-a-trouver-bas: #0f7fe6;
+}
+
+/* Contraste élevé : fond noir, aplats sans dégradé ni transparence. Sur body, pour passer aussi devant les couleurs de la finale */
+:root[data-contraste=eleve] body {
+    --fond-haut: #000000;
+    --fond-milieu: #000000;
+    --fond-horizon: #000000;
+    --fond-bas: #000000;
+    --fond-profond: #000000;
+    --faisceau: #00000040;
+    --encre: #000000;
+    --case-a-trouver-haut: #ffc400;
+    --case-a-trouver-bas: #ffc400;
+    --case-reflet: #ffffff00;
+    --case-manquee-haut: #b4b4b4;
+    --case-manquee-bas: #b4b4b4;
+    --case-active-haut: #a62b00;
+    --case-active-bas: #a62b00;
+    --case-gagnee-haut: #ffee1f;
+    --case-gagnee-bas: #ffee1f;
+    --bandeau-bas: #ffffff;
+    --bandeau-cadre: #ffffff;
+    --reponse-fond: #000000;
+    --lettre-accent: #8a1c00;
+    --buzz: #a50e22;
+}
+
+:root[data-contraste=eleve] body.finale {
+    --case-a-trouver-haut: #35dcff;
+    --case-a-trouver-bas: #35dcff;
+}
+
+:root[data-contraste=eleve] ::placeholder {
+    color: var(--encre);
+    opacity: .75;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    font-family: var(--police);
+    color: var(--texte-clair);
+    --decor:
+        linear-gradient(112deg, transparent 57%, var(--faisceau) 57.1% 66%, transparent 66.1% 69%, var(--faisceau) 69.1% 71%, transparent 71.1%),
+        linear-gradient(180deg, var(--fond-haut), var(--fond-milieu) 56%, var(--fond-horizon) 67.6%, var(--fond-bas) 68%, var(--fond-profond))
+        fixed;
+    background: var(--decor);
+    --bord: var(--espace-2); /* écart du bouton Menu principal avec le coin de l'écran */
+}
+
+@media (min-width: 1000px) and (min-height: 640px) {
+    body:not(.tactile) {
+        --bord: var(--espace-4);
+    }
+}
+
+/* Vues : chaque écran arrive par un volet oblique, parallèle aux faisceaux */
+.view_page {
+    position: relative;
+    min-height: 100dvh;
+    width: 100%;
+    padding: var(--espace-3) var(--espace-4) var(--espace-4);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: var(--espace-4);
+    animation: volet var(--duree-longue) cubic-bezier(.7, 0, .2, 1) backwards;
+}
+
+@keyframes volet {
+    from { clip-path: polygon(0 0, 0 0, -40% 100%, -40% 100%); }
+    to { clip-path: polygon(0 0, 140% 0, 100% 100%, -40% 100%); }
+}

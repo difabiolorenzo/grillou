@@ -1,0 +1,98 @@
+/*
+ * Fenêtre publique du mode club : le même jeu, ouvert avec ?vue=publique. Elle ne montre que ce que la régie lui envoie, voir envoyerGrille (regie.js).
+ */
+var vue_publique = new URLSearchParams(location.search).get("vue") == "publique";
+
+if (vue_publique) {
+    document.documentElement.dataset.vue = "publique"; // lu par club.css
+}
+
+function initPublique() {
+    document.title = "Grillou, écran public";
+    menu_buttons.hidden = true; // en attendant une grille, seul le titre du jeu est affiché
+    game_layout.inert = true;
+    document.body.append(plein_ecran);
+    plein_ecran.hidden = false;
+
+    var vide = true;
+    addEventListener("message", function(event) {
+        if (event.source == opener && estDuJeu(event) && event.data?.type == "grille") {
+            showPublique(event.data, vide);
+            vide = false;
+        }
+    });
+    var saluer = () => opener?.postMessage({type: "bonjour", vide: vide}, "*");
+    saluer();
+    setInterval(saluer, 1000);
+}
+
+function showPublique(message, vide) {
+    document.documentElement.dataset.contraste = message.contraste;
+    document.documentElement.dataset.animations = message.animations;
+    document.body.classList.toggle("finale", message.finale);
+    menu_view.style.display = message.visible ? "none" : "";
+    game_view.style.display = message.visible ? "" : "none";
+    if (!message.visible) {
+        return;
+    }
+
+    if (message.nouvelle || vide) {
+        var tableau = document.createElement("table");
+        tableau.id = "game_grid";
+        for (var i=0; i<10; i++) {
+            var ligne = tableau.insertRow();
+            for (var j=0; j<10; j++) {
+                ligne.insertCell().append(document.createElement("div"));
+            }
+        }
+        game_grid_placeholder.replaceChildren(tableau);
+    }
+    game_grid.className = message.classe;
+    game_view.dataset.grisee = message.grisee;
+    showTextePublic(message);
+
+    // Seules les cases changées sont touchées, pour ne pas rejouer l'animation des autres
+    game_grid.querySelectorAll("td > div").forEach(function(cell, i) {
+        var donnees = message.cases[i];
+        if (message.rejouer.includes(i)) {
+            cell.classList.remove(...ANIMATIONS_CASE);
+            void cell.offsetWidth;
+        }
+        if (cell.getAttribute("style") != donnees.style) {
+            cell.setAttribute("style", donnees.style);
+        }
+        if (cell.className != donnees.classe) {
+            cell.className = donnees.classe;
+        }
+        if (cell.textContent != donnees.texte) {
+            var contenu = document.createElement(cell.classList.contains("cell_number") ? "button" : "a");
+            contenu.className = cell.classList.contains("cell_number") ? "grid_number" : "grid_letter";
+            contenu.textContent = donnees.texte;
+            cell.replaceChildren(...(donnees.texte ? [contenu] : []));
+        }
+        var numero = cell.querySelector("button");
+        if (numero) {
+            numero.disabled = !donnees.possible;
+        }
+    });
+}
+
+// Question ou définition ; le bandeau s'ouvre de nouveau à chaque nouveau texte
+function showTextePublic(message) {
+    game_view.dataset.lettre = message.lettre;
+    var cle = JSON.stringify([message.texte, message.propos]);
+    if (definition_find.dataset.cle == cle) {
+        return;
+    }
+    showBanner("", message.propos);
+    definition_find.dataset.cle = cle;
+    definition_question.replaceChildren(...message.texte.map(function(morceau) {
+        if (!morceau.souligne) {
+            return morceau.texte;
+        }
+        var passage = document.createElement("span");
+        passage.id = "definition_hiding";
+        passage.textContent = morceau.texte;
+        return passage;
+    }));
+}

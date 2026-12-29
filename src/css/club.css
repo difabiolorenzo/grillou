@@ -1,0 +1,400 @@
+/* Mode club : interrupteur en bas à gauche du menu principal */
+#menu_club {
+    position: absolute;
+    left: var(--bord);
+    bottom: var(--bord);
+    justify-content: flex-start;
+}
+
+/* Panneau de l'opérateur, affiché tant que la fenêtre publique est ouverte (classe en_regie sur body) */
+#regie {
+    width: 100%;
+    max-width: 560px;
+    gap: 12px;
+}
+
+#regie[hidden], #regie [hidden], #regie_mots:empty {
+    display: none;
+}
+
+#regie h2, #regie p {
+    margin: 0;
+}
+
+#regie h2 {
+    font-size: 1.125rem;
+}
+
+#regie_reponse {
+    font-weight: 700;
+}
+
+#regie_reponse b {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--case-gagnee-haut);
+}
+
+#regie_commandes, #regie_mots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-2);
+}
+
+#regie_commandes .grillou-btn {
+    flex: 1 1 auto;
+    padding: 8px 12px;
+}
+
+#regie_mots .grillou-btn {
+    min-height: 40px;
+    padding: 4px 10px;
+    font-size: .9375rem;
+}
+
+/* Écran de l'opérateur : tout tient sans défiler. La question et la régie d'abord, la grille ensuite */
+.en_regie .actions_hotbar {
+    margin-bottom: 0;
+}
+
+.en_regie #game_view {
+    --case: clamp(24px, (100vw - 122px) / 10, 40px);
+    gap: var(--espace-3);
+}
+
+.en_regie #game_layout {
+    gap: var(--espace-3);
+}
+
+.en_regie #game_question {
+    gap: var(--espace-3);
+    max-width: 560px;
+}
+
+.en_regie #game_grid_placeholder {
+    order: 1;
+}
+
+/* La saisie et ses boutons sur une ligne, le Grand saut dessous */
+.en_regie #game_actions {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: center;
+    align-content: flex-start;
+    gap: var(--espace-2);
+}
+
+.en_regie #partie_form {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.en_regie #partie_reponse {
+    flex: 1;
+}
+
+.en_regie #partie_saut {
+    margin-top: var(--espace-2);
+    padding: 6px var(--espace-3);
+}
+
+/* Fenêtre étroite : la question en haut, puis la grille en petit à côté de la réponse et des commandes, la saisie en bas */
+@media (max-width: 999px) {
+    .en_regie #game_view {
+        --case: clamp(20px, min((100vw - 420px) / 10, (100dvh - 364px) / 10), 40px);
+        gap: 12px;
+        padding: var(--bord);
+    }
+
+    .en_regie .actions_hotbar {
+        flex-wrap: nowrap;
+    }
+
+    /* On ne construit pas une grille pendant une partie animée */
+    .en_regie .actions_hotbar button:not(.accueil, #bouton_public) {
+        display: none;
+    }
+
+    .en_regie .actions_hotbar select {
+        flex: 0 1 auto;
+        min-width: 0;
+        text-overflow: ellipsis;
+    }
+
+    .en_regie #game_layout {
+        display: grid;
+        grid-template:
+            "infos infos" auto
+            "texte texte" auto
+            "grille reponse" auto
+            "grille mots" auto
+            "grille regie" 1fr
+            "actions actions" auto / auto minmax(0, 1fr);
+        align-items: start;
+        gap: 0 12px;
+        max-width: 900px;
+    }
+
+    /* Les blocs de la question se placent directement dans la disposition */
+    .en_regie :is(#game_question, #definition_find) {
+        display: contents;
+    }
+
+    .en_regie #partie_infos {
+        grid-area: infos;
+        margin-bottom: 12px;
+    }
+
+    .en_regie #definition_placeholder {
+        grid-area: texte;
+        margin-bottom: 12px;
+    }
+
+    .en_regie #definition_question {
+        min-height: 3.25rem;
+        font-size: 1.25rem;
+    }
+
+    .en_regie #definition_propos {
+        margin-top: 4px;
+        padding: 2px;
+        font-size: 1.25rem;
+    }
+
+    .en_regie #game_grid_placeholder {
+        grid-area: grille;
+    }
+
+    .en_regie #game_grid {
+        gap: 2px;
+        padding: 6px;
+    }
+
+    .en_regie #definition_reponse {
+        grid-area: reponse;
+        width: 100%;
+        margin-bottom: 12px;
+        padding: 6px;
+        border-radius: var(--rayon-bandeau);
+        font-size: 1.0625rem;
+    }
+
+    .en_regie #definition_reponse.hided {
+        display: none;
+    }
+
+    .en_regie #partie_mots {
+        grid-area: mots;
+        margin: 0 0 12px;
+    }
+
+    #regie {
+        grid-area: regie;
+        max-width: none;
+    }
+
+    #regie :is(h2, #regie_aide) {
+        display: none;
+    }
+
+    #regie_reponse b {
+        display: inline;
+        margin-left: var(--espace-2);
+    }
+
+    #regie_commandes .grillou-btn {
+        padding: 8px 6px;
+        font-size: .9375rem;
+    }
+
+    #regie_mots {
+        gap: 6px;
+    }
+
+    #regie_mots .grillou-btn {
+        flex: 1 1 auto;
+        min-height: 36px;
+        padding: 2px 6px;
+        border-width: 2px;
+        font-size: .8125rem;
+    }
+
+    .en_regie #game_actions {
+        grid-area: actions;
+        margin-top: 12px;
+    }
+
+    .en_regie #partie_saut {
+        width: auto;
+        margin-top: 0;
+        font-size: 1.125rem;
+    }
+
+    .en_regie #partie_form:not([hidden]) ~ #partie_saut small {
+        display: none;
+    }
+
+    /* Points et temps sur une ligne */
+    .en_regie .partie_boite {
+        grid-auto-flow: column;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .en_regie .partie_boite small {
+        padding: 0;
+        background: none;
+    }
+
+    .en_regie .partie_boite b {
+        min-width: 64px;
+        padding: 2px 8px;
+        border-width: 3px;
+        font-size: 1.625rem;
+    }
+}
+
+/* Fenêtre très étroite : tout en une colonne, la grille à la fin */
+@media (max-width: 559px) {
+    .en_regie #game_view {
+        --case: clamp(20px, (100vw - 60px) / 10, 32px);
+    }
+
+    .en_regie #game_layout {
+        grid-template: "infos" "texte" "reponse" "mots" "regie" "actions" "grille" / minmax(0, 1fr);
+    }
+
+    .en_regie #game_grid_placeholder {
+        justify-self: center;
+        margin-top: 12px;
+    }
+}
+
+/* Trois colonnes : grille, question, régie */
+@media (min-width: 1000px) {
+    .en_regie #game_view {
+        --case: clamp(24px, min((100vw - 1000px) / 10, (100dvh - 170px) / 10), 56px);
+    }
+
+    .en_regie #game_layout {
+        align-items: flex-start;
+    }
+
+    .en_regie #game_grid_placeholder {
+        order: 0;
+    }
+
+    .en_regie #game_question {
+        flex: 1;
+        min-width: 0;
+        align-self: auto;
+    }
+
+    #regie {
+        flex: none;
+        width: clamp(260px, 26vw, 380px);
+    }
+}
+
+/* Une seule machine, deux écrans : sans intérêt sur un téléphone */
+.tactile :is(#bouton_public, #menu_club) {
+    display: none;
+}
+
+/* Fenêtre publique : la grille et le texte, aussi grands que possible */
+[data-vue=publique] :is(.actions_hotbar, #partie_infos, #definition_reponse, #partie_mots, #game_actions, #regie, #bouton_son, #menu_buttons, #menu_club, #clavier) {
+    display: none;
+}
+
+[data-vue=publique] #game_view {
+    --case: min((100vw - 110px) / 10, (100dvh - 390px) / 10);
+    padding: var(--espace-3);
+}
+
+[data-vue=publique] #game_layout {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: var(--espace-4);
+    margin: 0;
+}
+
+[data-vue=publique] #game_question {
+    order: -1;
+    align-self: auto;
+    max-width: none;
+}
+
+[data-vue=publique] #definition_question {
+    padding: var(--espace-3) var(--espace-4);
+    font-size: clamp(1.25rem, min(4.4vw, 4.4vh), 4rem);
+    text-wrap: balance;
+}
+
+[data-vue=publique] #definition_propos {
+    font-size: clamp(1.25rem, min(4.8vw, 4.8vh), 4.5rem);
+}
+
+/* Écran large : la grille à gauche, le texte à droite */
+@media (min-aspect-ratio: 5/4) {
+    [data-vue=publique] #game_view {
+        --case: min((56vw - 110px) / 10, (100dvh - 110px) / 10);
+    }
+
+    [data-vue=publique] #game_layout {
+        flex-direction: row;
+    }
+
+    [data-vue=publique] #game_question {
+        order: 0;
+        flex: 1;
+        min-width: 0;
+    }
+
+    [data-vue=publique] #definition_question {
+        font-size: clamp(1.25rem, min(2.7vw, 5.4vh), 5rem);
+    }
+
+    [data-vue=publique] #definition_propos {
+        font-size: clamp(1.25rem, min(3vw, 6vh), 5rem);
+    }
+
+    /* On cherche une lettre : tout est dans la question */
+    [data-vue=publique] [data-lettre=true] #definition_question {
+        padding: var(--espace-4);
+        font-size: clamp(1.5rem, min(3.3vw, 6.6vh), 6rem);
+    }
+}
+
+/* Grille grisée pendant qu'on cherche une lettre, si l'opérateur le veut */
+[data-vue=publique] #game_grid {
+    transition: opacity var(--duree-moyenne), filter var(--duree-moyenne);
+}
+
+[data-vue=publique] [data-grisee=true] #game_grid {
+    filter: grayscale(1);
+    opacity: .4;
+}
+
+[data-vue=publique][data-contraste=eleve] [data-grisee=true] #game_grid {
+    opacity: .6;
+}
+
+#plein_ecran {
+    position: fixed;
+    right: var(--espace-3);
+    bottom: var(--espace-3);
+    opacity: 0;
+}
+
+/* Le bouton n'apparaît que si la souris est sur la fenêtre */
+body:hover > #plein_ecran, #plein_ecran:focus-visible {
+    opacity: 1;
+}
+
+:root:fullscreen #plein_ecran, #plein_ecran[hidden] {
+    display: none;
+}

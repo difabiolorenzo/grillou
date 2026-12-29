@@ -323,7 +323,7 @@
     background: var(--bandeau-haut);
 }
 
-/* Fenêtre de la grille : le cadre vient de .fenetre, dans main.css */
+/* Fenêtre de la grille : le cadre vient de .fenetre, dans composants.css */
 #creation_grilles {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

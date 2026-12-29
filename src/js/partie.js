@@ -1,6 +1,6 @@
 /*
  * Partie à un joueur : questions, saisie, score, chrono et finale.
- * L'état est dans game.partie, l'affichage de la grille et du bandeau dans main.js.
+ * L'état est dans game.partie, l'affichage de la grille et du bandeau dans grille.js.
  *
  * Étapes (game.partie.etape) :
  * attente -> question -> choix -> mot -> suite -> question... -> fin
@@ -25,6 +25,12 @@ function getDifficulte() {
     return REGLES.difficultes[reglages.difficulte];
 }
 
+// Points qui ouvrent la finale. Une petite grille créée en demande moins : tous ses points, sans le mot offert, même le plus long
+function getObjectif() {
+    var longueurs = game.grille_en_cours.map(m => m.mot.length);
+    return Math.min(getDifficulte().objectif, longueurs.reduce((total, n) => total + n, 0) - Math.max(...longueurs));
+}
+
 function startPartie() {
     stopPartie();
     var finale = getSelectedFinale();
@@ -37,6 +43,7 @@ function startPartie() {
         trouves: new Set(), // places des mots dans game.grille_en_cours
         manques: new Set(),
         lettres: [], // lettres ouvertes en finale
+        historique: [], // étapes passées, pour les annuler en mode club, voir club/annulation.js
         temps: 0,
         chrono: null,
         attente: null
@@ -55,7 +62,7 @@ function startPartie() {
         choisirLettres();
         return;
     }
-    showBanner("Une lettre ouvre un mot, un mot rapporte des points", `Objectif : ${getDifficulte().objectif} points`);
+    showBanner("Une lettre ouvre un mot, un mot rapporte des points", `Objectif : ${getObjectif()} points`);
     setEtape("attente", "Préparez-vous");
     jouerSon("grille");
 
@@ -101,6 +108,7 @@ function startChrono(secondes) {
     game.partie.temps = secondes;
     showChrono();
     partie_chrono.classList.add("actif");
+    showRegie();
     game.partie.chrono = setInterval(function() {
         game.partie.temps--;
         showChrono();
@@ -115,6 +123,7 @@ function startChrono(secondes) {
 
 function stopChrono() {
     clearInterval(game.partie.chrono);
+    game.partie.pause = false; // pause demandée par l'opérateur, voir club/regie.js
     partie_chrono.classList.remove("actif", "urgent");
 }
 
@@ -184,6 +193,8 @@ function setEtape(etape, texte, boutons) {
     if (cible) {
         cible.focus({preventScroll: !saisie});
     }
+    memoriserEtape(etape, texte, boutons);
+    showRegie();
 }
 
 function showScore() {
@@ -205,22 +216,6 @@ function showMotEnJeu(id) {
         getWordCells(id).forEach(cell => cell.classList.add("en_jeu"));
         [...game_grid.querySelectorAll(".grid_number")].find(bouton => bouton.textContent == id + 1).parentElement.classList.add("en_jeu");
     }
-}
-
-function secouer(elements) {
-    if (getVitesse() == 0) {
-        return;
-    }
-    elements.forEach(function(element) {
-        element.classList.remove("secoue");
-        void element.offsetWidth;
-        element.classList.add("secoue");
-        element.addEventListener("animationend", () => element.classList.remove("secoue"), {once: true});
-    });
-}
-
-function compter(nombre, nom) {
-    return `${nombre} ${nom}${nombre > 1 ? "s" : ""}`;
 }
 
 /* État de la grille */
@@ -338,11 +333,6 @@ function poserQuestion() {
     startChrono(getDifficulte().temps_question);
 }
 
-// Seulement les lettres, en majuscules et sans accent
-function normaliser(texte) {
-    return texte.replace(/œ/gi, "oe").replace(/æ/gi, "ae").normalize("NFD").replace(/[^a-z]/gi, "").toUpperCase();
-}
-
 function donnerReponse(texte) {
     var reponse = normaliser(texte);
     var etape = game.partie.etape;
@@ -447,6 +437,35 @@ function getPointsRestants() {
     return getMotsRestants().reduce((total, id) => total + game.grille_en_cours[id].mot.length, 0);
 }
 
+// Le premier Grand saut demande une confirmation, avec le temps en pause. Ensuite, il part tout de suite
+function demanderSaut() {
+    if (reglages.saut_connu) {
+        lancerSaut();
+        return;
+    }
+    clearInterval(game.partie.chrono);
+    saut_regle.textContent = `Donnez tous les mots restants, sans définition${reglages.sans_chrono ? "" : `, en ${REGLES.temps_saut} secondes chacun`}. À la première erreur, la grille s'arrête.`;
+    saut_gardes.textContent = game.partie.score;
+    saut_risques.textContent = getPointsRestants();
+    saut_confirmation.returnValue = "";
+    saut_confirmation.showModal();
+}
+
+function repondreSaut() {
+    if (saut_confirmation.returnValue == "saut") {
+        changerReglage("saut_connu", true);
+        lancerSaut();
+        return;
+    }
+    // Le temps reprend où il en était, sauf si l'opérateur l'avait déjà arrêté
+    if (partie_chrono.classList.contains("actif") && !game.partie.pause) {
+        startChrono(game.partie.temps);
+    }
+    if (!partie_form.hidden) {
+        partie_reponse.focus({preventScroll: true});
+    }
+}
+
 function lancerSaut() {
     showMotEnJeu(null);
     jouerSon("saut");
@@ -471,7 +490,7 @@ function finGrille(message) {
     stopChrono();
     enregistrerPartie();
     var trouves = game.partie.trouves.size;
-    var objectif = getDifficulte().objectif;
+    var objectif = getObjectif();
     var gagne = game.partie.score >= objectif;
     jouerSon(gagne ? "victoire" : "fin", {apres: true});
     showMotEnJeu(null);

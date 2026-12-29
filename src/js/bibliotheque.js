@@ -1,5 +1,5 @@
 /*
- * Bibliothèque, ouverte depuis le menu principal : la base de mots, les grilles créées et les grilles jouées. Et la fenêtre des crédits.
+ * Bibliothèque, ouverte depuis le menu principal : la base de mots, les grilles créées et les grilles jouées.
  * Les grilles jouées sont enregistrées dans le navigateur (localStorage) à la fin d'une partie, quand toutes leurs lettres sont déjà dévoilées.
  * Un mot de la base présent dans une grille du jeu pas encore terminée reste caché, pour ne pas donner de réponse.
  */
@@ -63,13 +63,6 @@ function openBibliotheque() {
 function choisirRayon(rayon) {
     bibliotheque.querySelector(`[name=biblio_rayon][value=${rayon}]`).checked = true;
     ["mots", "creees", "jouees"].forEach(nom => document.getElementById("biblio_" + nom).hidden = nom != rayon);
-}
-
-function creerElement(balise, texte, classe) {
-    var element = document.createElement(balise);
-    element.textContent = texte;
-    element.className = classe || "";
-    return element;
 }
 
 /* Mots et définitions */
@@ -176,18 +169,4 @@ function creerLigneGrille(grille, titre, etat) {
     }));
     ligne.append(resume, dessin, liste);
     return ligne;
-}
-
-/* Crédits */
-
-async function openCredits() {
-    credits.showModal();
-    // La version vient du nom de la mémoire du jeu, voir sw.js : rien à afficher quand index.html est ouvert depuis un fichier
-    try {
-        var versions = (await caches.keys()).filter(nom => nom.startsWith("grillou-v")).map(nom => +nom.slice(9));
-    } catch (erreur) {
-        versions = [];
-    }
-    credits_version.hidden = versions.length == 0;
-    credits_version.textContent = `Version ${Math.max(...versions)}`;
 }

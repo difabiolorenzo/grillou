@@ -264,7 +264,7 @@ function getInstruments(sortie, vers, depart) {
 
     var o = {
         fin: depart,
-        pas: .06 * Math.max(getVitesse(), .5), // entre deux cases d'une vague, comme --decalage (main.css)
+        pas: .06 * Math.max(getVitesse(), .5), // entre deux cases d'une vague, comme --decalage (base.css)
 
         // Lame de bois, une octave sous la note écrite
         note: function(t, note, force, duree, pan) {

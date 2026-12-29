@@ -1,0 +1,447 @@
+/* Mode jeu (partie.js), et confirmation du premier Grand saut (#saut_confirmation) */
+.actions_hotbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-2);
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: auto;
+    padding: 0 56px; /* place des boutons Menu principal et du son */
+}
+
+#game_view {
+    padding: var(--bord) var(--bord) var(--espace-3);
+}
+
+.actions_hotbar h3 {
+    margin: 0;
+}
+
+#game_layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--espace-4);
+    width: 100%;
+    margin-bottom: auto;
+}
+
+#game_question {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--espace-4);
+    width: 100%;
+    max-width: 760px;
+}
+
+#game_actions {
+    width: 100%;
+}
+
+#partie_form, #partie_boutons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--espace-2);
+}
+
+#partie_form {
+    flex-wrap: nowrap;
+    margin-bottom: var(--espace-2);
+}
+
+#partie_form[hidden] {
+    display: none;
+}
+
+#partie_reponse {
+    flex: 0 1 280px;
+    min-width: 0;
+}
+
+/* Grille au-dessus des questions : elle laisse aussi la place du Grand saut */
+@media (max-width: 999px) {
+    #game_view {
+        --case: clamp(20px, min((100vw - 122px) / 10, (100dvh - 665px) / 10), 56px);
+    }
+}
+
+/* Numéros des mots possibles, sous la réponse : mêmes couleurs que dans la grille */
+#partie_mots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--espace-2);
+    margin-top: var(--espace-3);
+}
+
+#partie_mots[hidden] {
+    display: none;
+}
+
+.partie_mot {
+    min-width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 2px solid var(--texte-clair);
+    border-radius: var(--rayon-case);
+    font: 800 1.5rem/1 var(--police);
+    color: var(--encre);
+    background: var(--case-gagnee-haut);
+    cursor: pointer;
+}
+
+.partie_mot:hover {
+    color: var(--texte-clair);
+    background: var(--case-active-bas);
+}
+
+/* Grand saut : action rare et risquée, rouge et à l'écart des boutons courants */
+#partie_saut {
+    display: flex;
+    flex-wrap: wrap;
+    place-content: center;
+    align-items: baseline;
+    gap: 2px 12px;
+    width: 100%;
+    margin-top: var(--espace-4);
+    padding: 12px var(--espace-3);
+    border: 3px solid var(--texte-clair);
+    border-radius: var(--rayon-bandeau);
+    font: 800 1.375rem/1.2 var(--police);
+    color: var(--texte-clair);
+    background: var(--buzz);
+    box-shadow: var(--ombre-bandeau);
+    cursor: pointer;
+}
+
+#partie_saut[hidden] {
+    display: none;
+}
+
+#partie_saut small {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+#partie_saut:hover {
+    color: var(--buzz);
+    background: var(--texte-clair);
+}
+
+.partie_mot:focus-visible, #partie_saut:focus-visible {
+    outline: 3px solid var(--encre);
+    box-shadow: 0 0 0 6px var(--texte-clair);
+}
+
+/* Score, étape et temps */
+#partie_infos {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--espace-3);
+    width: 100%;
+}
+
+#partie_etape {
+    margin: 0;
+    padding: var(--espace-2) 12px;
+    border-radius: var(--rayon-bandeau);
+    background: color-mix(in srgb, var(--fond-profond) 78%, transparent);
+    text-align: center;
+    font-size: clamp(1rem, 2.4vw, 1.25rem);
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.partie_boite {
+    display: grid;
+    justify-items: center;
+    min-width: 96px;
+}
+
+.partie_boite small {
+    padding: 4px 12px;
+    border-radius: var(--rayon-case) var(--rayon-case) 0 0;
+    font-size: .875rem;
+    font-weight: 700;
+    line-height: 1.2;
+    background: var(--reponse-fond);
+}
+
+.partie_boite b {
+    width: 100%;
+    padding: 6px 12px;
+    border: 4px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-bandeau);
+    text-align: center;
+    font-size: clamp(1.75rem, 5vw, 2.75rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    color: var(--encre);
+    background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas)) padding-box;
+}
+
+#partie_chrono:not(.actif) {
+    display: none;
+}
+
+#partie_chrono b {
+    color: var(--texte-clair);
+    background: var(--reponse-fond);
+}
+
+#partie_chrono.urgent b {
+    background: var(--buzz);
+    animation: battement 1s ease-out infinite;
+}
+
+.partie_boite.gain b {
+    animation: gain var(--duree-moyenne) var(--courbe-rebond);
+}
+
+@keyframes battement {
+    0% { transform: scale(1.1); }
+    35% { transform: none; }
+}
+
+@keyframes gain {
+    40% { transform: scale(1.18); color: var(--lettre-accent); }
+}
+
+#definition_find {
+    width: 100%;
+}
+
+#definition_placeholder {
+    position: relative;
+    z-index: 1;
+    padding: 6px;
+    border-radius: var(--rayon-bandeau);
+    background: var(--bandeau-cadre);
+    box-shadow: var(--ombre-bandeau);
+}
+
+#definition_question {
+    align-content: center;
+    min-height: 4.6rem;
+    padding: 8px var(--espace-3);
+    border-radius: 6px;
+    text-align: center;
+    font-weight: 700;
+    font-size: clamp(1.125rem, 2.8vw, 1.625rem);
+    line-height: 1.2;
+    color: var(--encre);
+    background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas));
+}
+
+#definition_question, #definition_explication {
+    display: block;
+}
+
+/* Propositions d'une question : lettres ou syllabes à compléter */
+#definition_propos {
+    display: block;
+    margin-top: 6px;
+    padding: 6px;
+    border-radius: 6px;
+    text-align: center;
+    font-size: clamp(1.25rem, 3.2vw, 1.875rem);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: .12em;
+    background: var(--reponse-fond);
+}
+
+#definition_propos[hidden] {
+    display: none;
+}
+
+span#definition_hiding {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 3px;
+}
+
+/* La question s'ouvre depuis un trait */
+#definition_find.entre #definition_placeholder {
+    animation: ouvre var(--duree-moyenne) var(--courbe-arrivee) backwards;
+}
+
+#definition_find.entre #definition_question {
+    animation: texte var(--duree-moyenne) linear backwards;
+}
+
+@keyframes ouvre {
+    from { transform: scale(0, .1); }
+    70% { transform: scale(1, .1); }
+}
+
+@keyframes texte {
+    from, 75% { color: transparent; }
+}
+
+/* La réponse glisse sous la question */
+#definition_reponse {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-2);
+    width: 86%;
+    margin: 0 auto;
+    padding: 8px 6px 6px;
+    border-radius: 0 0 var(--rayon-bandeau) var(--rayon-bandeau);
+    font-size: clamp(1.0625rem, 2.6vw, 1.375rem);
+    font-weight: 800;
+    line-height: 1.2;
+    background: var(--reponse-fond);
+    transition: transform var(--duree-moyenne) var(--courbe-arrivee), opacity var(--duree-moyenne), visibility var(--duree-moyenne);
+}
+
+#definition_reponse.hided {
+    transform: translateY(-100%);
+    opacity: 0;
+    visibility: hidden;
+}
+
+#definition_lettre {
+    min-width: 2.75rem;
+    text-align: center;
+    font-size: 1.875rem;
+    line-height: 1;
+}
+
+#definition_explication {
+    flex: 1;
+    padding: 6px;
+    border-radius: 6px;
+    text-align: center;
+    letter-spacing: .04em;
+    color: var(--encre);
+    background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas));
+}
+
+span#definition_highlight {
+    color: var(--lettre-accent);
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 3px;
+}
+
+/* Écran large : la question passe à droite, la grille garde de grandes cases */
+@media (min-width: 1000px) {
+    :root {
+        --case: clamp(24px, min((100vw - 600px) / 10, (100dvh - 190px) / 10), 56px);
+    }
+
+    #game_layout {
+        flex-direction: row;
+        justify-content: center;
+    }
+
+    /* Le score en haut et le Grand saut en bas, alignés sur la grille */
+    #game_question {
+        align-self: stretch;
+        max-width: 560px;
+    }
+
+    #game_actions {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    #partie_saut {
+        margin-top: auto;
+    }
+}
+
+/* Téléphone : boutons plus compacts, pour garder la grille et la question à l'écran */
+@media (max-width: 600px) {
+    .view_page {
+        gap: var(--espace-3);
+    }
+
+    .actions_hotbar .grillou-btn, #game_actions .grillou-btn {
+        padding: 8px 12px;
+        font-size: .9375rem;
+    }
+
+    #game_layout, #game_question {
+        gap: var(--espace-3);
+    }
+
+    #partie_infos {
+        gap: var(--espace-2);
+    }
+
+    .partie_boite {
+        min-width: 80px;
+    }
+
+    #definition_reponse.hided {
+        display: none;
+    }
+}
+
+/* Confirmation : en bas de l'écran sur un téléphone, à la place de la question à côté de la grille */
+#saut_confirmation {
+    border-color: var(--case-gagnee-haut);
+    padding: var(--espace-3);
+}
+
+#saut_confirmation[open] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+
+#saut_confirmation::backdrop {
+    background: color-mix(in srgb, var(--fond-profond) 55%, transparent);
+}
+
+#saut_confirmation h1 {
+    padding: 0;
+}
+
+#saut_confirmation p {
+    font-size: 1.0625rem;
+}
+
+#saut_confirmation .creation_ligne > button {
+    flex: 1;
+}
+
+#saut_confirmer {
+    border-color: var(--texte-clair);
+    color: var(--texte-clair);
+    background: var(--buzz);
+}
+
+#saut_confirmer:hover {
+    color: var(--buzz);
+    background: var(--texte-clair);
+}
+
+@media (max-width: 600px) {
+    #saut_confirmation {
+        width: 100%;
+        margin-bottom: 0;
+        border-width: 2px 0 0;
+        border-radius: var(--rayon-carte) var(--rayon-carte) 0 0;
+    }
+}
+
+@media (min-width: 900px) {
+    #saut_confirmation {
+        width: 480px;
+    }
+}
+
+@media (min-width: 1000px) {
+    body:not(.tactile, .en_regie) #saut_confirmation {
+        translate: calc(var(--case) * 5 + 48px); /* centre de la colonne de la question */
+        width: min(560px, 100vw - var(--case) * 10 - 144px);
+    }
+}

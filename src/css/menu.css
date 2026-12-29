@@ -1,0 +1,95 @@
+/* Menu principal */
+#menu_title {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 var(--espace-4);
+    font-size: clamp(1.5rem, 8vw, 5rem);
+}
+
+#menu_title span {
+    display: grid;
+    place-items: center;
+    width: 1.2em;
+    height: 1.2em;
+    border-radius: .07em;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--encre);
+    background: linear-gradient(168deg, var(--case-reflet) 0 42%, transparent 42.5%), linear-gradient(var(--case-gagnee-haut), var(--case-gagnee-bas));
+    box-shadow: 0 .1em 0 var(--case-active-bas);
+    animation: tombe calc(var(--duree-longue) * .6) var(--courbe-rebond) backwards;
+    animation-delay: calc(var(--i) * var(--decalage) + 200ms * var(--vitesse));
+}
+
+#menu_title span:nth-child(even) {
+    background: var(--case-trouvee);
+    transform: translateY(.14em);
+}
+
+@keyframes tombe {
+    from { transform: translateY(-140%) rotate(-8deg); opacity: 0; }
+}
+
+#menu_buttons {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace-3);
+    width: min(22rem, 100%);
+}
+
+#menu_jouer {
+    min-height: 76px;
+    font-size: 1.75rem;
+    font-weight: 800;
+}
+
+.menu_ligne {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--espace-3);
+}
+
+.menu_ligne .grillou-btn {
+    min-height: 56px;
+    padding-inline: var(--espace-2);
+}
+
+/* Le fond sombre garde le texte lisible sur la ligne claire du décor, dont la hauteur dépend de l'écran */
+.lien {
+    place-self: center;
+    min-height: 48px;
+    padding: 0 var(--espace-3);
+    border: 3px solid transparent;
+    border-radius: var(--rayon-bandeau);
+    font: 700 1rem/1.2 var(--police);
+    color: var(--texte-clair);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    background: color-mix(in srgb, var(--fond-profond) 55%, transparent) padding-box;
+    cursor: pointer;
+}
+
+/* Tant qu'aucune partie n'est terminée, voir showMenu */
+#menu_aide.nouveau {
+    align-self: stretch;
+    border-color: var(--texte-clair);
+    font-size: 1.125rem;
+    text-decoration: none;
+    background: var(--reponse-fond);
+}
+
+/* Téléphone couché : tout le menu tient sans défiler */
+@media (max-height: 440px) {
+    #menu_title {
+        margin-bottom: 0;
+        font-size: clamp(1.5rem, 8vw, 2.5rem);
+    }
+
+    #menu_buttons {
+        gap: var(--espace-2);
+    }
+
+    #menu_jouer {
+        min-height: 60px;
+    }
+}

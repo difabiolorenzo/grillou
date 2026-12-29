@@ -3,7 +3,7 @@
  * À chaque changement d'un fichier du jeu, augmenter VERSION : sinon les joueurs gardent l'ancienne version.
  * Un fichier ajouté au jeu doit aussi être ajouté à PRECACHE.
  */
-const VERSION = 6;
+const VERSION = 18;
 const PREFIXE = "grillou-v";
 const CACHE = PREFIXE + VERSION;
 
@@ -11,20 +11,34 @@ const PRECACHE = [
     "./",
     "./index.html",
     "./Manifest.webmanifest",
-    "./src/css/main.css",
     "./src/css/grid.css",
+    "./src/css/base.css",
+    "./src/css/composants.css",
+    "./src/css/menu.css",
+    "./src/css/bibliotheque.css",
+    "./src/css/jeu.css",
     "./src/css/creation.css",
+    "./src/css/aide.css",
     "./src/css/clavier.css",
+    "./src/css/club.css",
     "./src/font/Montserrat/style.css",
     "./src/font/Montserrat/Montserrat.ttf",
     "./src/font/Montserrat/OFL.txt",
     "./src/js/main.js",
+    "./src/js/outils.js",
+    "./src/js/grille.js",
     "./src/js/partie.js",
     "./src/js/reglages.js",
     "./src/js/sons.js",
+    "./src/js/placement.js",
+    "./src/js/mes_grilles.js",
     "./src/js/creation.js",
     "./src/js/clavier.js",
     "./src/js/bibliotheque.js",
+    "./src/js/aide.js",
+    "./src/js/club/regie.js",
+    "./src/js/club/annulation.js",
+    "./src/js/club/publique.js",
     "./src/js/data/questions.js",
     "./src/js/data/mots.js",
     "./src/js/data/grilles.js",

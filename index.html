@@ -10,17 +10,31 @@
     <link rel='icon' type='image/svg+xml' href='./src/icones/icone.svg'>
     <link rel='apple-touch-icon' href='./src/icones/icone-apple-180.png'>
     <link rel='stylesheet' type='text/css' media='screen' href='./src/css/grid.css'>
-    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/main.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/base.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/composants.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/menu.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/bibliotheque.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/jeu.css'>
     <link rel='stylesheet' type='text/css' media='screen' href='./src/css/creation.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/aide.css'>
     <link rel='stylesheet' type='text/css' media='screen' href='./src/css/clavier.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/club.css'>
     <link rel='stylesheet' type='text/css' media='screen' href='./src/font/Montserrat/style.css'>
     <script src='./src/js/main.js'></script>
+    <script src='./src/js/outils.js'></script>
+    <script src='./src/js/grille.js'></script>
     <script src='./src/js/partie.js'></script>
     <script src='./src/js/reglages.js'></script>
     <script src='./src/js/sons.js'></script>
+    <script src='./src/js/placement.js'></script>
+    <script src='./src/js/mes_grilles.js'></script>
     <script src='./src/js/creation.js'></script>
     <script src='./src/js/clavier.js'></script>
     <script src='./src/js/bibliotheque.js'></script>
+    <script src='./src/js/aide.js'></script>
+    <script src='./src/js/club/regie.js'></script>
+    <script src='./src/js/club/annulation.js'></script>
+    <script src='./src/js/club/publique.js'></script>
     <script type="text/javascript" src="./src/js/data/questions.js"></script>
     <script type="text/javascript" src="./src/js/data/mots.js"></script>
     <script type="text/javascript" src="./src/js/data/grilles.js"></script>
@@ -33,12 +47,70 @@
             <span style="--i:0">G</span><span style="--i:1">R</span><span style="--i:2">I</span><span style="--i:3">L</span><span style="--i:4">L</span><span style="--i:5">O</span><span style="--i:6">U</span>
         </h1>
         <div id="menu_buttons">
-            <button class="grillou-btn" onclick="switchMode('game')">Mode jeu</button>
-            <button class="grillou-btn" onclick="switchMode('making')">Mode création</button>
-            <button class="grillou-btn" aria-haspopup="dialog" onclick="openParametres()">Paramètres</button>
-            <button class="grillou-btn" aria-haspopup="dialog" onclick="openBibliotheque()">Bibliothèque</button>
-            <button id="menu_credits" aria-haspopup="dialog" onclick="openCredits()">Crédits</button>
+            <button id="menu_jouer" class="grillou-btn principal" onclick="switchMode('game')">Jouer</button>
+            <button id="menu_aide" class="lien" aria-haspopup="dialog" onclick="openAide()">Comment jouer ?</button>
+            <div class="menu_ligne">
+                <button class="grillou-btn" onclick="switchMode('making')">Créer</button>
+                <button class="grillou-btn" aria-haspopup="dialog" onclick="openBibliotheque()">Bibliothèque</button>
+            </div>
+            <div class="menu_ligne">
+                <button class="lien" aria-haspopup="dialog" onclick="openParametres()">Paramètres</button>
+                <button class="lien" aria-haspopup="dialog" onclick="openCredits()">Crédits</button>
+            </div>
         </div>
+        <label id="menu_club" class="interrupteur" title="Animer une partie devant un public, avec une fenêtre publique et une régie">
+            <input type="checkbox" role="switch" id="club_actif" onchange="changerClub(this.checked)">
+            <span>Mode club</span>
+        </label>
+        <dialog id="aide" class="fenetre ecran" aria-labelledby="aide_titre" onclose="clearTimeout(aide_attente)">
+            <button type="button" class="grillou-btn accueil" aria-label="Menu principal" title="Menu principal" autofocus onclick="aide.close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9h5v-6h4v6h5v-9h3.5z"/></svg></button>
+            <h1 id="aide_titre">Comment jouer</h1>
+            <div id="aide_choix" class="segments" role="group" aria-label="Étape à expliquer" onchange="choisirScene(+event.target.value)">
+                <label><input type="radio" name="aide_rang" value="0"><span>1. Lettre</span></label>
+                <label><input type="radio" name="aide_rang" value="1"><span>2. Mot</span></label>
+                <label><input type="radio" name="aide_rang" value="2"><span>3. Grand saut</span></label>
+            </div>
+            <section class="bloc aide_scene choisie">
+                <div class="aide_grille" aria-hidden="true"></div>
+                <div class="aide_demo" aria-hidden="true">
+                    <div class="aide_texte">Quelle lettre peut-on siroter à cinq heures ?</div>
+                    <div class="aide_reponse cachee"><b>T</b><span><em>T</em>HÉ</span></div>
+                </div>
+                <div>
+                    <h2>Trouvez une lettre</h2>
+                    <p>Répondez à la question : la lettre trouvée se place partout dans la grille.</p>
+                </div>
+            </section>
+            <section class="bloc aide_scene">
+                <div class="aide_grille" aria-hidden="true"></div>
+                <div class="aide_demo" aria-hidden="true">
+                    <div class="aide_texte">Choisissez un mot avec un T</div>
+                    <div class="aide_reponse cachee"><b>+6</b><span>LETTRE</span></div>
+                </div>
+                <div>
+                    <h2>Devinez un mot</h2>
+                    <p>Choisissez un mot qui la contient. Sa définition s'affiche, et chaque lettre du mot vaut un point.</p>
+                </div>
+            </section>
+            <section class="bloc aide_scene">
+                <div class="aide_grille" aria-hidden="true"></div>
+                <div class="aide_demo" aria-hidden="true">
+                    <div class="saut_points">
+                        <span><b>6</b> points gardés</span>
+                        <span><b>11</b> points en jeu</span>
+                    </div>
+                </div>
+                <div>
+                    <h2>Tentez le Grand saut</h2>
+                    <p>Donnez tous les mots restants, sans définition. À la première erreur, la grille s'arrête et les points en jeu sont perdus.</p>
+                </div>
+            </section>
+            <div id="aide_boutons">
+                <button type="button" id="aide_precedent" class="grillou-btn" onclick="changerScene(-1)">Précédent</button>
+                <button type="button" id="aide_suivant" class="grillou-btn principal" onclick="changerScene(1)">Suivant</button>
+                <button type="button" id="aide_jouer" class="grillou-btn principal" onclick="jouerDepuisAide()">Jouer</button>
+            </div>
+        </dialog>
         <dialog id="parametres" class="fenetre ecran" aria-labelledby="parametres_titre">
             <button type="button" class="grillou-btn accueil" aria-label="Menu principal" title="Menu principal" autofocus onclick="parametres.close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9h5v-6h4v6h5v-9h3.5z"/></svg></button>
             <h1 id="parametres_titre">Paramètres</h1>
@@ -127,6 +199,8 @@
                 <p><a href="https://github.com/difabiolorenzo/grillou" target="_blank" rel="noopener">Code du jeu sur GitHub</a></p>
                 <p><a href="https://github.com/difabiolorenzo/grillou/issues" target="_blank" rel="noopener">Signaler un problème</a></p>
                 <p id="credits_version" hidden></p>
+                <h2>Intelligence artificielle</h2>
+                <p>Ce jeu est développé avec l'aide d'IA, sous la direction de son auteur. Claude (Anthropic) a servi au code, au design, aux sons, aux questions, aux définitions et aux grilles. Antigravity (Google) a écrit une partie des questions, des mots et des définitions.</p>
             </section>
             <section class="bloc">
                 <h2>Police</h2>
@@ -229,6 +303,7 @@
             <button type="button" class="grillou-btn accueil" aria-label="Menu principal" title="Menu principal" onclick="switchMode('menu')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9h5v-6h4v6h5v-9h3.5z"/></svg></button>
             <button class="grillou-btn" onclick="switchMode('making')">Mode création</button>
             <select id="choix_grille" class="grillou-btn" aria-label="Choisir la grille" onchange="startGameGrid()"></select>
+            <button type="button" id="bouton_public" class="grillou-btn" aria-pressed="false" title="Montrer la grille et la définition dans une autre fenêtre" onclick="ouvrirPublic()">Fenêtre publique</button>
         </div>
         <div id="game_layout">
             <div id="game_grid_placeholder"></div>
@@ -255,11 +330,41 @@
                         <button class="grillou-btn principal">Valider</button>
                     </form>
                     <div id="partie_boutons"></div>
-                    <button id="partie_saut" onclick="lancerSaut()" hidden>Grand saut <small id="partie_saut_points"></small></button>
+                    <button id="partie_saut" onclick="demanderSaut()" hidden>Grand saut <small id="partie_saut_points"></small></button>
                 </div>
             </div>
+            <section id="regie" class="bloc" aria-labelledby="regie_titre" hidden>
+                <h2 id="regie_titre">Régie</h2>
+                <p id="regie_reponse">Réponse <b></b></p>
+                <div id="regie_commandes">
+                    <button type="button" id="regie_bon" class="grillou-btn principal" onclick="validerRegie()">Bonne réponse</button>
+                    <button type="button" id="regie_faux" class="grillou-btn danger" onclick="mauvaiseReponse('Mauvaise réponse', true)">Mauvaise réponse</button>
+                    <button type="button" id="regie_pause" class="grillou-btn" onclick="changerPause()">Pause</button>
+                    <button type="button" id="regie_temps" class="grillou-btn" onclick="ajouterTemps()">+ 10 s</button>
+                    <button type="button" id="regie_annuler" class="grillou-btn" title="Revenir à l'étape précédente" onclick="annulerEtape()">Annuler</button>
+                </div>
+                <p id="regie_aide">Cliquez sur les mots trouvés.</p>
+                <div id="regie_mots"></div>
+                <label id="regie_grille" class="interrupteur">
+                    <span>Griser la grille<small>Pour le public, pendant qu'on cherche une lettre</small></span>
+                    <input type="checkbox" role="switch" id="regie_griser" onchange="changerReglage('griser', this.checked); showRegie()">
+                </label>
+            </section>
         </div>
+        <dialog id="saut_confirmation" class="fenetre" aria-labelledby="saut_titre" onclose="repondreSaut()">
+            <h1 id="saut_titre">Tenter le Grand saut ?</h1>
+            <p id="saut_regle"></p>
+            <div class="saut_points">
+                <span><b id="saut_gardes"></b> points gardés</span>
+                <span><b id="saut_risques"></b> points en jeu</span>
+            </div>
+            <div class="creation_ligne">
+                <button type="button" class="grillou-btn" autofocus onclick="saut_confirmation.close('')">Pas encore</button>
+                <button type="button" id="saut_confirmer" class="grillou-btn" onclick="saut_confirmation.close('saut')">Grand saut</button>
+            </div>
+        </dialog>
     </div>
+    <button type="button" id="plein_ecran" class="grillou-btn" onclick="document.documentElement.requestFullscreen()" hidden>Plein écran</button>
     <div id="clavier" role="group" aria-label="Clavier" hidden></div>
 </body>
 </html>

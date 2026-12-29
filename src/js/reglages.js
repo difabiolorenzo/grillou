@@ -10,6 +10,9 @@ var reglages = {
     premier_mot: true, // un mot est offert au début d'une grille
     sans_chrono: false,
     sons: true,
+    saut_connu: false, // le premier Grand saut a été confirmé, voir demanderSaut (partie.js)
+    club: false, // fenêtre publique et régie, voir club/regie.js
+    griser: true, // la grille du public pâlit pendant la recherche d'une lettre, voir club/regie.js
     contraste: null, // true ou false ; null tant que le joueur n'a rien choisi : le réglage de l'appareil décide
     animations: "" // completes, rapides ou aucune ; vide tant que le joueur n'a rien choisi : le réglage de l'appareil décide
 };
@@ -29,6 +32,9 @@ function chargerReglages() {
     reglages.premier_mot = donnees.premier_mot !== false;
     reglages.sans_chrono = donnees.sans_chrono === true;
     reglages.sons = donnees.sons !== false;
+    reglages.saut_connu = donnees.saut_connu === true;
+    reglages.club = donnees.club === true;
+    reglages.griser = donnees.griser !== false;
     if (typeof donnees.contraste == "boolean") {
         reglages.contraste = donnees.contraste;
     }
@@ -45,7 +51,9 @@ function changerReglage(nom, valeur) {
         // Le choix vaut quand même jusqu'à la fermeture du jeu
     }
     appliquerAffichage();
-    showParametres();
+    if (parametres.open) {
+        showParametres();
+    }
 }
 
 // Un exemple quand on les active, le silence tout de suite quand on les coupe
@@ -71,13 +79,13 @@ function getAnimations() {
     return reglages.animations || (mouvement_reduit.matches ? "aucune" : "completes");
 }
 
-// Attributs lus par main.css
+// Attributs lus par base.css
 function appliquerAffichage() {
     document.documentElement.dataset.contraste = getContraste() ? "eleve" : "normal";
     document.documentElement.dataset.animations = getAnimations();
 }
 
-// Multiplie les attentes liées aux animations ; à garder égal à --vitesse (main.css)
+// Multiplie les attentes liées aux animations ; à garder égal à --vitesse (base.css)
 function getVitesse() {
     return {completes: 1, rapides: .4, aucune: 0}[getAnimations()];
 }

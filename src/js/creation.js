@@ -2,8 +2,7 @@
  * Mode création : construire une grille au doigt, à la souris ou au clavier.
  * On touche une case, on écrit un mot ou on prend une idée de game.mots, et le mot se place tout seul.
  *
- * Les grilles créées ont le même format que game.grilles et sont enregistrées dans le navigateur (localStorage) à chaque changement.
- * Une position (y, x) est celle de la première lettre, de 0 à 8 ; une case affichée est à (y+1, x+1), voir caseDuMot.
+ * Les règles de placement et les positions (y, x) sont dans placement.js, l'enregistrement et le code des grilles dans mes_grilles.js.
  */
 var CREATION = {
     taille: 9, // lettres par ligne et par colonne ; la grille affichée a une case de plus, pour les numéros
@@ -15,6 +14,7 @@ var CREATION = {
 var creation = {
     grilles: null, // grilles créées, lues par chargerCreations
     ouverte: 0, // place de la grille ouverte
+    perimee: false, // un autre onglet a changé les grilles, voir chargerCreations
     historique: [], // états précédents des mots, pour annuler
     saisie: null, // mot en préparation, voir nouvelleSaisie
     idees: [],
@@ -40,162 +40,6 @@ function nouvelleSaisie() {
         idee: false,
         index: null // place du mot modifié, null pour un nouveau mot
     };
-}
-
-/* Grilles enregistrées */
-
-function chargerCreations() {
-    if (creation.grilles) {
-        return;
-    }
-    try {
-        var donnees = JSON.parse(localStorage.getItem(CREATION.cle));
-        creation.grilles = donnees.grilles;
-        creation.ouverte = donnees.ouverte;
-    } catch (erreur) {
-        // Rien d'enregistré, ou stockage refusé par le navigateur
-    }
-    if (!Array.isArray(creation.grilles) || creation.grilles.length == 0) {
-        creation.grilles = [];
-        ajouterGrille();
-    }
-    if (!creation.grilles[creation.ouverte]) {
-        creation.ouverte = 0;
-    }
-}
-
-function enregistrerCreations() {
-    try {
-        localStorage.setItem(CREATION.cle, JSON.stringify({ouverte: creation.ouverte, grilles: creation.grilles}));
-        creation.panne = "";
-    } catch (erreur) {
-        creation.panne = "Le navigateur refuse d'enregistrer : copiez le code de la grille avant de quitter.";
-    }
-}
-
-function getCreation() {
-    return creation.grilles[creation.ouverte];
-}
-
-function ajouterGrille(grille) {
-    var numero = 1;
-    while (creation.grilles.some(g => g.titre == "Ma grille " + numero)) {
-        numero++;
-    }
-    creation.grilles.push(grille || {titre: "Ma grille " + numero, niveau: 1, mots: []});
-    creation.ouverte = creation.grilles.length - 1;
-}
-
-function estJouable(grille) {
-    return grille.mots.length >= 2 && grille.mots.every(m => m.definition);
-}
-
-/* Règles de placement */
-
-// Case affichée [ligne, colonne] de la lettre j ; j = -1 donne la case du numéro
-function caseDuMot(m, j) {
-    return m.orientation == "h" ? [m.y + 1, m.x + 1 + j] : [m.y + 1 + j, m.x + 1];
-}
-
-// Contenu de chaque case : lettre, sens des mots qui y passent, numéro (place du mot), et fin (case juste après un mot). Le mot à la place sauf est ignoré
-function occuper(mots, sauf) {
-    var cases = Array.from({length: (CREATION.taille + 1) ** 2}, () => ({lettre: "", h: false, v: false, numero: null, fin: false}));
-    mots.forEach(function(m, i) {
-        if (i === sauf) {
-            return;
-        }
-        for (var j = 0; j < m.mot.length; j++) {
-            var c = cases[rang(caseDuMot(m, j))];
-            c.lettre = m.mot[j];
-            c[m.orientation] = true;
-        }
-        cases[rang(caseDuMot(m, -1))].numero = i;
-        var fin = caseDuMot(m, m.mot.length);
-        if (Math.max(...fin) <= CREATION.taille) {
-            cases[rang(fin)].fin = true;
-        }
-    });
-    return cases;
-}
-
-function rang([li, col]) {
-    return li * (CREATION.taille + 1) + col;
-}
-
-// Vérifie une place : erreur (texte ou ""), cases en conflit, croisements, et cases qui longent un autre mot
-function verifierPlace(m, cases) {
-    var resultat = {erreur: "", conflits: [], croisements: 0, voisins: 0};
-    var longueur = m.mot.length;
-    var pas = m.orientation == "h" ? 1 : CREATION.taille + 1;
-    var cote = m.orientation == "h" ? CREATION.taille + 1 : 1;
-    var depart = rang([m.y + 1, m.x + 1]);
-
-    function refuser(erreur, place) {
-        resultat.erreur = resultat.erreur || erreur;
-        resultat.conflits.push(place);
-    }
-
-    if ((m.orientation == "h" ? m.x : m.y) + longueur > CREATION.taille) {
-        resultat.erreur = "Le mot sort de la grille.";
-        return resultat;
-    }
-
-    var numero = cases[depart - pas];
-    if (numero.lettre) {
-        refuser("Le numéro du mot tomberait sur une lettre.", depart - pas);
-    } else if (numero.numero != null) {
-        refuser("Deux numéros tomberaient sur la même case.", depart - pas);
-    }
-
-    for (var j = 0; j < longueur; j++) {
-        var place = depart + j * pas;
-        var c = cases[place];
-        if (c.numero != null) {
-            refuser("Le mot passerait sur un numéro.", place);
-        } else if (c[m.orientation]) {
-            refuser("Le mot en recouvrirait un autre.", place);
-        } else if (c.lettre && c.lettre != m.mot[j]) {
-            refuser(`Au croisement, il faut la lettre ${c.lettre}.`, place);
-        } else if (c.fin) {
-            refuser("Le mot toucherait la fin d'un autre mot.", place);
-        } else if (c.lettre) {
-            resultat.croisements++;
-        } else if (cases[place - cote].lettre || (cases[place + cote] && cases[place + cote].lettre)) {
-            resultat.voisins++;
-        }
-    }
-
-    var fin = (m.orientation == "h" ? m.x : m.y) + longueur < CREATION.taille ? cases[depart + longueur * pas] : null;
-    if (fin && fin.lettre) {
-        refuser("La fin du mot toucherait un autre mot.", depart + longueur * pas);
-    }
-    return resultat;
-}
-
-// Places valables d'un mot, la meilleure d'abord
-function chercherPlaces(mot, cases, ancre) {
-    var places = [];
-    ["h", "v"].forEach(function(orientation) {
-        var h = orientation == "h";
-        var reste = CREATION.taille - mot.length;
-        // Avec une case touchée, seules les places qui passent par elle sont essayées
-        var [y1, y2] = !ancre ? [0, h ? 8 : reste] : h ? [ancre.y, ancre.y] : [Math.max(0, ancre.y - mot.length + 1), Math.min(reste, ancre.y)];
-        var [x1, x2] = !ancre ? [0, h ? reste : 8] : h ? [Math.max(0, ancre.x - mot.length + 1), Math.min(reste, ancre.x)] : [ancre.x, ancre.x];
-        for (var y = y1; y <= y2; y++) {
-            for (var x = x1; x <= x2; x++) {
-                var place = {mot: mot, y: y, x: x, orientation: orientation};
-                var resultat = verifierPlace(place, cases);
-                if (!resultat.erreur) {
-                    var milieu = (mot.length - 1) / 2;
-                    var ecart = Math.abs(y + (h ? 0 : milieu) - 4) + Math.abs(x + (h ? milieu : 0) - 4);
-                    place.croisements = resultat.croisements;
-                    place.score = resultat.croisements * 10 - resultat.voisins * 5 - ecart / 10;
-                    places.push(place);
-                }
-            }
-        }
-    });
-    return places.sort((a, b) => b.score - a.score);
 }
 
 /* Mot en préparation */
@@ -839,12 +683,6 @@ function supprimerGrille() {
     ouvrirGrille(Math.max(0, creation.ouverte - 1), "Grille supprimée.");
 }
 
-// Même présentation que src/js/data/grilles.js, pour y coller la grille
-function getCode(grille) {
-    var mots = grille.mots.map(m => "        " + JSON.stringify({mot: m.mot, y: m.y, x: m.x, orientation: m.orientation, definition: m.definition}));
-    return `    {"titre":${JSON.stringify(grille.titre)},"niveau":${grille.niveau},"mots":[\n${mots.join(",\n")}\n    ]}`;
-}
-
 function copierCode() {
     copierTexte("creation", getCode(getCreation())).then(
         () => showInfo("Code copié. Importez-le dans Grillou sur un autre appareil."),
@@ -857,30 +695,6 @@ function showInfo(message) {
     creation_info.scrollIntoView({block: "nearest"});
 }
 
-// Champ du code d'une fenêtre, "creation" ou "parametres" : il reste caché tant qu'il ne sert pas
-function ouvrirImport(fenetre, ouvert) {
-    var champ = document.getElementById(fenetre + "_code");
-    document.getElementById(fenetre + "_import").hidden = !ouvert;
-    document.getElementById(fenetre + "_importer").setAttribute("aria-expanded", ouvert);
-    champ.value = "";
-    if (ouvert) {
-        champ.focus();
-    }
-}
-
-function copierTexte(fenetre, texte) {
-    // Le presse-papiers moderne est refusé quand la page est ouverte depuis un fichier sur certains navigateurs
-    var ancien = () => document.execCommand("copy") ? Promise.resolve() : Promise.reject();
-    return (navigator.clipboard ? navigator.clipboard.writeText(texte) : Promise.reject()).catch(function() {
-        // Le code s'affiche, pour l'ancienne méthode ou une copie à la main
-        ouvrirImport(fenetre, true);
-        var champ = document.getElementById(fenetre + "_code");
-        champ.value = texte;
-        champ.select();
-        return ancien().then(() => ouvrirImport(fenetre, false));
-    });
-}
-
 function lireCode() {
     try {
         var grilles = lireGrilles(creation_code.value);
@@ -890,35 +704,4 @@ function lireCode() {
     }
     grilles.forEach(grille => ajouterGrille(grille));
     ouvrirGrille(creation.ouverte, grilles.length > 1 ? `${grilles.length} grilles ajoutées à vos grilles.` : "Grille ajoutée à vos grilles.");
-}
-
-// Lit une ou plusieurs grilles, séparées par des virgules, entre crochets ou non
-function lireGrilles(texte) {
-    try {
-        var donnees = JSON.parse("[" + texte.slice(texte.indexOf("{"), texte.lastIndexOf("}") + 1) + "]");
-    } catch (erreur) {
-        donnees = [];
-    }
-    if (donnees.length == 0) {
-        throw new Error("Ce code n'est pas celui d'une grille. Vérifiez qu'il est entier.");
-    }
-    return donnees.map(lireGrille);
-}
-
-// Contrôle une grille venue d'ailleurs avant de l'accepter
-function lireGrille(donnees) {
-    if (!Array.isArray(donnees.mots)) {
-        throw new Error("Ce code ne contient pas de mots.");
-    }
-    var grille = {titre: String(donnees.titre || "Sans titre"), niveau: [1, 2, 3].includes(donnees.niveau) ? donnees.niveau : 1, mots: []};
-    donnees.mots.forEach(function(m) {
-        var mot = {mot: normaliser(String(m.mot)), y: m.y, x: m.x, orientation: m.orientation, definition: String(m.definition || "")};
-        var valable = mot.mot.length >= 2 && ["h", "v"].includes(mot.orientation) && [mot.y, mot.x].every(n => Number.isInteger(n) && n >= 0 && n < CREATION.taille);
-        var erreur = valable ? verifierPlace(mot, occuper(grille.mots)).erreur : "Sa position n'est pas valable.";
-        if (erreur) {
-            throw new Error(`Grille refusée à cause de ${mot.mot}. ${erreur}`);
-        }
-        grille.mots.push(mot);
-    });
-    return grille;
 }

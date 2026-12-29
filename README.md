@@ -29,6 +29,8 @@ Grillou est un jeu de lettres et de mots croisés en français, pour un joueur, 
 |---|---|
 | <img src="images/finale-ordinateur.png" alt="La finale : une grille à thème, en violet et bleu"> | <img src="images/creation-ordinateur.png" alt="Le mode création : la grille en construction et des idées de mots"> |
 
+L'écran « Comment jouer » du menu principal montre ces étapes en trois scènes animées.
+
 La difficulté, le chrono, le contraste et les animations se règlent dans les paramètres.
 
 ## Sur téléphone
@@ -43,7 +45,11 @@ La grille, la question et un clavier intégré tiennent sur un seul écran.
 
 ## Créer ses grilles
 
-Le mode création aide à construire une grille : toucher une case, écrire un mot ou prendre une idée dans la base de 600 mots, et le mot se place tout seul. Les grilles sont enregistrées dans le navigateur, sur l'appareil. Pour les garder ailleurs ou les passer à quelqu'un, copier leur code et l'importer dans Grillou sur l'autre appareil.
+Le mode création aide à construire une grille : toucher une case, écrire un mot ou prendre une idée dans la base de plus de 600 mots, et le mot se place tout seul. Les grilles sont enregistrées dans le navigateur, sur l'appareil. Pour les garder ailleurs ou les passer à quelqu'un, copier leur code et l'importer dans Grillou sur l'autre appareil.
+
+## Jouer devant un public
+
+Sur ordinateur, l'interrupteur « Mode club », en bas du menu principal, ajoute au mode jeu le bouton « Fenêtre publique ». Il ouvre une seconde fenêtre avec la grille et la question ou la définition, à placer sur une télévision ou un projecteur. L'opérateur garde les réponses et les commandes sur son écran.
 
 ## Bibliothèque
 
@@ -56,9 +62,10 @@ HTML, CSS et JavaScript, sans framework, sans dépendance et sans étape de comp
 | Où | Quoi |
 |---|---|
 | `index.html` | Toute l'interface |
-| `src/js/` | Menu, partie, paramètres, mode création, bibliothèque et clavier tactile |
+| `src/js/` | Un fichier par écran ou par sujet : menu, partie, grille, création, bibliothèque, paramètres, sons, clavier tactile… |
+| `src/js/club/` | Mode club : régie, fenêtre publique et annulation |
 | `src/js/data/` | Questions, mots, grilles et finales |
-| `src/css/` | Styles |
+| `src/css/` | Styles : base et éléments communs, puis un fichier par écran |
 | `src/font/`, `src/icones/` | Police et icônes |
 | `images/` | Bannière et captures de cette page |
 | `sw.js`, `Manifest.webmanifest` | Installation et jeu sans réseau |
@@ -66,6 +73,13 @@ HTML, CSS et JavaScript, sans framework, sans dépendance et sans étape de comp
 Pour tester l'installation sur son ordinateur, lancer un serveur dans le dossier, par exemple `python -m http.server`, puis ouvrir `http://localhost:8000`.
 
 Après chaque changement d'un fichier du jeu, augmenter `VERSION` en haut de `sw.js`. Sans cela, les joueurs qui ont déjà ouvert le jeu gardent l'ancienne version. Un nouveau fichier doit aussi être ajouté à la liste `PRECACHE`.
+
+## Utilisation de l'IA
+
+Grillou est développé avec l'aide d'outils d'intelligence artificielle. L'auteur a créé le prototype d'origine, dirige le projet et fait les choix.
+
+- **Claude** (Anthropic) : code, design, sons, questions, définitions et grilles.
+- **Antigravity** (Google) : une partie des questions, des mots et des définitions, relus et en partie réécrits ensuite avec Claude.
 
 ## Licences
 
