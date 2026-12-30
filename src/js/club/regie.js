@@ -1,8 +1,8 @@
 /*
  * Mode club : régie, pour animer une partie devant un public. L'interrupteur du menu principal l'active ; sans lui, rien de tout cela n'apparaît.
- * La fenêtre publique est le même jeu, voir publique.js : elle ne montre que la grille et le texte du bandeau (question ou définition).
- * L'opérateur garde le jeu dans sa fenêtre. Tant que la fenêtre publique est ouverte, il y voit en plus #regie : les réponses et ses commandes.
- * Les deux fenêtres se parlent par postMessage, qui marche aussi sans serveur. Seuls le contenu affiché de la grille et ce texte sont envoyés, jamais une réponse.
+ * La fenêtre publique est le même jeu, voir publique.js : elle ne montre que la grille et le texte du bandeau (question, sa réponse une fois jugée, ou définition).
+ * L'opérateur garde le jeu dans sa fenêtre. Tant que la fenêtre publique est ouverte, il y voit en plus #regie_verdict, sous la question (la réponse, bonne ou mauvaise), et #regie (temps, annulation, grille grisée). Les lettres, les cases et le champ de réponse sont cachés : c'est lui qui juge.
+ * Les deux fenêtres se parlent par postMessage, qui marche aussi sans serveur. Seuls le contenu affiché de la grille et ce texte sont envoyés ; la réponse d'une question, seulement une fois la lettre jugée.
  */
 var fenetre_publique = null;
 var grille_envoyee = null; // dernier tableau #game_grid envoyé, pour reconnaître une nouvelle grille
@@ -36,11 +36,13 @@ function initRegie() {
     }, 1000);
 
     showRegie();
+    document.addEventListener("keydown", raccourciRegie);
 
     // Tout changement de la grille ou de l'affichage part aussitôt
     var observateur = new MutationObserver(envoyerGrille);
     observateur.observe(game_grid_placeholder, {subtree: true, childList: true, attributes: true, attributeOldValue: true});
     observateur.observe(definition_placeholder, {subtree: true, childList: true, characterData: true});
+    observateur.observe(definition_reponse, {attributes: true, attributeFilter: ["class"]});
     observateur.observe(game_view, {attributes: true, attributeFilter: ["style", "data-grisee"]});
     observateur.observe(document.body, {attributes: true, attributeFilter: ["class"]});
     observateur.observe(document.documentElement, {attributes: true, attributeFilter: ["data-contraste", "data-animations"]});
@@ -71,6 +73,11 @@ function ouvrirPublic() {
     showRegie();
 }
 
+// Texte du bandeau, morceau par morceau : un passage souligné est le seul élément qu'il peut contenir
+function getMorceaux(element) {
+    return [...element.childNodes].map(n => ({texte: n.textContent, souligne: n.nodeType == 1}));
+}
+
 // changements : liste de MutationRecord
 function envoyerGrille(changements) {
     if (!fenetre_publique || fenetre_publique.closed) {
@@ -85,10 +92,11 @@ function envoyerGrille(changements) {
         animations: document.documentElement.dataset.animations
     };
     if (visible) {
-        // Le passage souligné d'une question est le seul élément du texte
-        message.texte = [...definition_question.childNodes].map(n => ({texte: n.textContent, souligne: n.nodeType == 1}));
+        message.texte = getMorceaux(definition_question);
+        // Cachée, la réponse n'est pas envoyée
+        message.reponse = definition_reponse.className == "displayed" ? {lettre: definition_lettre.textContent, explication: getMorceaux(definition_explication)} : null;
         message.propos = definition_propos.textContent;
-        message.lettre = game.partie.etape == "question";
+        message.lettre = game.partie.etape == "question" || message.reponse != null; // le texte garde sa taille quand la réponse arrive
         message.grisee = game_view.dataset.grisee == "true";
         var cases = [...game_grid.querySelectorAll("td > div")];
         message.classe = game_grid.className;
@@ -116,6 +124,8 @@ function showRegie() {
     bouton_public.setAttribute("aria-pressed", ouverte);
     bouton_public.textContent = ouverte ? "Fermer la fenêtre publique" : "Fenêtre publique";
     regie.hidden = !ouverte;
+    regie_verdict.hidden = true;
+    partie_boutons.hidden = false;
     document.body.classList.toggle("en_regie", ouverte);
     regie_griser.checked = reglages.griser;
     game_view.dataset.grisee = reglages.griser && game.partie?.etape == "question";
@@ -131,18 +141,22 @@ function showRegie() {
     regie_reponse.lastElementChild.textContent = reponse;
     regie_bon.hidden = !reponse;
     regie_faux.hidden = !reponse && etape != "saut";
+    partie_boutons.hidden = reponse != "" || etape == "saut"; // « Passer » et « Abandonner » : « Mauvaise réponse » suffit
 
     var chrono = partie_chrono.classList.contains("actif");
-    regie_pause.hidden = regie_temps.hidden = !chrono;
+    // Un bouton sans effet reste à sa place, grisé
+    regie_pause.hidden = regie_temps.hidden = reglages.sans_chrono;
+    regie_pause.disabled = regie_temps.disabled = !chrono;
     regie_pause.textContent = game.partie.pause ? "Reprendre" : "Pause";
 
-    // Pendant une animation d'attente, rien à annuler
-    regie_annuler.hidden = etape == "attente" || game.partie.historique.length < 2;
+    regie_annuler.disabled = !peutAnnuler();
+    regie_refaire.disabled = !peutRefaire();
 
     // Au Grand saut et en finale, un appui sur un mot le compte comme trouvé
     var libre = etape == "saut" || etape == "finale";
+    regie_verdict.hidden = !reponse && !libre;
     regie_aide.hidden = !libre;
-    regie_grille.hidden = libre; // la place sert aux mots
+    regie_grille.hidden = libre; // aucune lettre à chercher
     regie_mots.replaceChildren(...(libre ? getMotsRestants() : []).map(function(id) {
         var bouton = document.createElement("button");
         bouton.type = "button";

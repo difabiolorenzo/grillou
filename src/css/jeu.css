@@ -9,12 +9,18 @@
     padding: 0 56px; /* place des boutons Menu principal et du son */
 }
 
-#game_view {
-    padding: var(--bord) var(--bord) var(--espace-3);
+/* Grille en cours, choisie dans l'écran de sélection */
+#partie_titre {
+    align-self: center;
+    margin: 0 auto 0 var(--espace-2);
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
 }
 
-.actions_hotbar h3 {
-    margin: 0;
+#game_view {
+    padding: var(--bord) var(--bord) var(--espace-3);
 }
 
 #game_layout {
@@ -53,6 +59,139 @@
 
 #partie_form[hidden] {
     display: none;
+}
+
+/* Une question : 26 lettres, sur trois rangées, ou deux quand la question est sous la grille */
+#partie_lettres {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 48px));
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    margin-bottom: 12px;
+    outline: 0; /* le focus y attend une lettre, sans en montrer une */
+}
+
+#partie_lettres[hidden] {
+    display: none;
+}
+
+.partie_lettre {
+    min-width: 0;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    font: 800 1.25rem/1 var(--police);
+    color: var(--encre);
+    background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas));
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.partie_lettre:is(:hover, :focus-visible) {
+    background: var(--case-gagnee-haut);
+}
+
+.partie_lettre:active {
+    color: var(--texte-clair);
+    background: var(--case-active-bas);
+}
+
+/* Un mot : une case par lettre, aux couleurs de la grille */
+#partie_cases {
+    width: 100%;
+    margin-bottom: 12px;
+    outline: 0;
+}
+
+.partie_rang {
+    display: flex;
+    justify-content: center;
+    gap: var(--espace-1);
+}
+
+.partie_numero {
+    display: none;
+}
+
+/* Grand saut : tous les mots restants, numérotés comme dans la grille, sur deux colonnes */
+#partie_cases.liste:not([hidden]) {
+    display: grid;
+    grid-template-rows: repeat(var(--rangs), auto);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 5px 10px;
+}
+
+.liste .partie_rang {
+    justify-content: flex-start;
+    gap: 2px;
+}
+
+.liste .partie_numero {
+    display: block;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin-right: 2px;
+    padding: 0;
+    border: 2px solid var(--texte-clair);
+    border-radius: var(--rayon-case);
+    font: 800 .9375rem/1 var(--police);
+    color: var(--texte-clair);
+    background: var(--fond-profond);
+    cursor: pointer;
+}
+
+.liste .partie_rang.actif .partie_numero {
+    color: var(--encre);
+    background: var(--case-gagnee-haut);
+}
+
+.liste .partie_rang.trouve {
+    opacity: .6;
+}
+
+.liste .partie_case {
+    flex-basis: 28px;
+    height: 28px;
+    font-size: 1.125rem;
+}
+
+.liste .partie_case.active {
+    outline-width: 2px;
+    box-shadow: inset 0 0 0 2px var(--encre);
+}
+
+:is(#partie_cases, #partie_reponse)[hidden] {
+    display: none;
+}
+
+.partie_case {
+    flex: 0 1 48px;
+    min-width: 0;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rayon-case);
+    font: 800 1.75rem/1 var(--police);
+    color: var(--encre);
+    background: linear-gradient(var(--case-a-trouver-haut), var(--case-a-trouver-bas));
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.partie_case.fixe {
+    background: var(--case-trouvee);
+    cursor: default;
+}
+
+.partie_case.active {
+    outline: 3px solid var(--texte-clair);
+    box-shadow: inset 0 0 0 3px var(--encre);
 }
 
 #partie_reponse {
@@ -130,7 +269,7 @@
     background: var(--texte-clair);
 }
 
-.partie_mot:focus-visible, #partie_saut:focus-visible {
+.partie_mot:focus-visible, .partie_lettre:focus-visible, #partie_saut:focus-visible {
     outline: 3px solid var(--encre);
     box-shadow: 0 0 0 6px var(--texte-clair);
 }
@@ -383,6 +522,91 @@ span#definition_highlight {
 
     #definition_reponse.hided {
         display: none;
+    }
+}
+
+/* Fenêtre basse ou étroite : la question et ses 26 lettres tiennent sans défiler, avec Passer et le Grand saut sur une ligne. Les écrans tactiles et le mode club ont leur propre disposition */
+@media (max-width: 999px), (max-height: 760px) {
+    :where(body:not(.en_regie, .tactile)) #game_question {
+        gap: 12px;
+    }
+
+    #definition_reponse.hided {
+        display: none;
+    }
+
+    :where(body:not(.en_regie, .tactile)) #game_actions:has(> #partie_lettres:not([hidden])) {
+        display: flex;
+        flex-flow: row wrap;
+        align-content: space-between;
+        gap: 0 var(--espace-2);
+    }
+
+    :where(body:not(.en_regie, .tactile)) :is(#partie_cases, #partie_lettres) {
+        flex: 1 0 100%;
+    }
+
+    :where(body:not(.en_regie, .tactile)) #partie_lettres:not([hidden]) ~ #partie_form {
+        margin: 0;
+    }
+
+    :where(body:not(.en_regie, .tactile)) #partie_lettres:not([hidden]) ~ #partie_saut {
+        flex: 1;
+        width: auto;
+        margin: 0;
+        padding-block: 8px;
+        font-size: 1.125rem;
+    }
+}
+
+/* Grande fenêtre : Valider et Passer côte à côte sous les lettres, le Grand saut en bas */
+@media (min-width: 1000px) and (min-height: 761px) {
+    :where(body:not(.en_regie, .tactile)) #game_actions:has(> #partie_cases:not([hidden])) {
+        display: grid;
+        grid-template: auto auto 1fr auto / 1fr auto auto 1fr;
+        column-gap: var(--espace-2);
+    }
+
+    :where(body:not(.en_regie, .tactile)) :is(#partie_cases, #partie_lettres, #partie_saut) {
+        grid-column: 1 / -1;
+    }
+
+    :where(body:not(.en_regie, .tactile)) #partie_cases:not([hidden]) ~ #partie_form {
+        grid-column: 2;
+        align-self: start;
+    }
+
+    :where(body:not(.en_regie, .tactile)) #partie_cases:not([hidden]) ~ #partie_boutons {
+        align-self: start;
+    }
+}
+
+/* La liste prend la place du bandeau, dont la règle et les points sont déjà connus */
+@media (max-width: 999px), (max-height: 1099px) {
+    :where(body:not(.en_regie)) #game_question:has(#partie_cases.liste:not([hidden])) #definition_find {
+        display: none;
+    }
+}
+
+/* Fenêtre haute : un mot par ligne, en plus grand */
+@media (min-width: 1000px) and (min-height: 1100px) {
+    #partie_cases.liste:not([hidden]) {
+        display: grid;
+        grid: auto-flow auto / minmax(0, 420px);
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .liste :is(.partie_case, .partie_numero) {
+        flex-basis: 40px;
+        height: 36px;
+        font-size: 1.375rem;
+    }
+}
+
+@media (min-width: 700px) and (max-width: 999px) {
+    :where(body:not(.tactile)) #partie_lettres {
+        grid-template-columns: repeat(13, minmax(0, 48px));
     }
 }
 

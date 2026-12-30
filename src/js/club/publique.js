@@ -50,6 +50,7 @@ function showPublique(message, vide) {
     game_grid.className = message.classe;
     game_view.dataset.grisee = message.grisee;
     showTextePublic(message);
+    showReponsePublique(message.reponse);
 
     // Seules les cases changées sont touchées, pour ne pas rejouer l'animation des autres
     game_grid.querySelectorAll("td > div").forEach(function(cell, i) {
@@ -86,12 +87,26 @@ function showTextePublic(message) {
     }
     showBanner("", message.propos);
     definition_find.dataset.cle = cle;
-    definition_question.replaceChildren(...message.texte.map(function(morceau) {
+    showMorceaux(definition_question, message.texte, "definition_hiding");
+}
+
+// La réponse complète glisse sous la question une fois la lettre jugée ; reponse est vide avant
+function showReponsePublique(reponse) {
+    if (reponse) {
+        definition_lettre.textContent = reponse.lettre;
+        showMorceaux(definition_explication, reponse.explication, "definition_highlight");
+    }
+    definition_reponse.className = reponse ? "displayed" : "hided";
+}
+
+// id : style des passages soulignés
+function showMorceaux(element, morceaux, id) {
+    element.replaceChildren(...morceaux.map(function(morceau) {
         if (!morceau.souligne) {
             return morceau.texte;
         }
         var passage = document.createElement("span");
-        passage.id = "definition_hiding";
+        passage.id = id;
         passage.textContent = morceau.texte;
         return passage;
     }));

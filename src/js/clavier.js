@@ -1,5 +1,5 @@
 /*
- * Clavier intégré, à la place de celui du téléphone, pour les réponses et les mots.
+ * Clavier intégré, à la place de celui du téléphone, pour écrire un mot. Pendant une question, les lettres de #partie_lettres (saisie.js) prennent sa place.
  * Il ne sert que sur un écran tactile (classe tactile sur body). Les champs restent de vrais champs : inputmode="none" empêche seulement le téléphone d'ouvrir son clavier.
  * Les définitions, les titres et les codes gardent le clavier du téléphone, voir suivreClavier dans creation.js.
  */
@@ -61,11 +61,18 @@ function getChampClavier() {
 
 function showClavier() {
     clavier.hidden = !tactile.matches || !getChampClavier();
+    // À la souris, les 26 lettres écrivent aussi un mot
+    partie_lettres.hidden = game.partie?.etape != "question" && (partie_cases.hidden || tactile.matches);
 }
 
 function appuyer(touche) {
     var champ = getChampClavier();
     if (!champ) {
+        return;
+    }
+    // Un mot s'écrit dans ses cases, voir saisie.js
+    if (champ == partie_reponse && !partie_cases.hidden) {
+        touche == "valider" ? validerReponse() : touche == "effacer" ? effacerCase() : ecrireCase(touche);
         return;
     }
     champ.focus({preventScroll: true});
@@ -78,8 +85,6 @@ function appuyer(touche) {
     var fin = champ.selectionEnd;
     if (touche == "effacer") {
         champ.setRangeText("", debut == fin ? Math.max(0, debut - 1) : debut, fin, "end");
-    } else if (champ.maxLength == 1) {
-        champ.value = touche; // une seule lettre attendue : la nouvelle remplace l'ancienne
     } else if (champ.maxLength < 0 || champ.value.length - (fin - debut) < champ.maxLength) {
         champ.setRangeText(touche, debut, fin, "end");
     }

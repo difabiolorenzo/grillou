@@ -16,11 +16,13 @@ var creation = {
     ouverte: 0, // place de la grille ouverte
     perimee: false, // un autre onglet a changé les grilles, voir chargerCreations
     historique: [], // états précédents des mots, pour annuler
+    annules: [], // états annulés, pour les rétablir
     saisie: null, // mot en préparation, voir nouvelleSaisie
     idees: [],
     hasard: {}, // change l'ordre des idées
     message: "",
     panne: "", // enregistrement refusé par le navigateur
+    protegee: false, // la protection contre l'effacement a été demandée, voir protegerCreations
     glisse: null,
     clavier_vu: false // le clavier du téléphone a réduit l'écran, voir suivreClavier
 };
@@ -191,12 +193,21 @@ function viderSaisie(message) {
 
 function memoriser() {
     creation.historique.push(JSON.stringify(getCreation().mots));
+    creation.annules = [];
 }
 
 function annulerChangement() {
+    creation.annules.push(JSON.stringify(getCreation().mots));
     getCreation().mots = JSON.parse(creation.historique.pop());
     enregistrerCreations();
     viderSaisie("Dernier changement annulé.");
+}
+
+function refaireChangement() {
+    creation.historique.push(JSON.stringify(getCreation().mots));
+    getCreation().mots = JSON.parse(creation.annules.pop());
+    enregistrerCreations();
+    viderSaisie("Changement rétabli.");
 }
 
 function validerSaisie() {
@@ -368,6 +379,7 @@ function raccourciCreation(event) {
     var ctrl = event.ctrlKey || event.metaKey;
     var dans_mot = document.activeElement == creation_mot;
     var fleche = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]}[event.key];
+    var annulation = !s.mot && s.index == null ? getRaccourciAnnulation(event) : ""; // pendant la saisie, Ctrl+Z et Ctrl+Y gardent leur rôle habituel dans le champ
     var action = null;
 
     if (ctrl && fleche && s.placee && s.mot) {
@@ -376,9 +388,10 @@ function raccourciCreation(event) {
         action = jouerCreation;
     } else if (ctrl && event.key == "Delete" && s.index != null) {
         action = supprimerMot;
-    } else if (ctrl && !event.shiftKey && event.key.toLowerCase() == "z" && !s.mot && s.index == null && creation.historique.length > 0) {
-        // Pendant la saisie, Ctrl+Z garde son rôle habituel dans le champ
+    } else if (annulation == "annuler" && creation.historique.length > 0) {
         action = annulerChangement;
+    } else if (annulation == "refaire" && creation.annules.length > 0) {
+        action = refaireChangement;
     } else if (event.key == "Escape") {
         action = function() {
             viderSaisie();
@@ -442,6 +455,7 @@ function showCreation() {
 
     creation_titre.textContent = grille.titre;
     creation_retour.disabled = creation.historique.length == 0;
+    creation_refaire.disabled = creation.annules.length == 0;
     showIdees();
     creation_message.textContent = erreur || creation.panne || creation.message || getConseil();
     creation_message.classList.toggle("erreur", erreur != "");
@@ -660,6 +674,7 @@ function changerNiveau(niveau) {
 function ouvrirGrille(id, message) {
     creation.ouverte = id;
     creation.historique = [];
+    creation.annules = [];
     enregistrerCreations();
     viderSaisie(message);
     creation_reglages.close();
@@ -677,6 +692,7 @@ function supprimerGrille() {
         return;
     }
     creation.grilles.splice(creation.ouverte, 1);
+    oublierChoix();
     if (creation.grilles.length == 0) {
         ajouterGrille();
     }

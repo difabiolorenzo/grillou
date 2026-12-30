@@ -124,7 +124,7 @@ function lancerAide() {
 
 function jouerDepuisAide() {
     aide.close();
-    switchMode("game");
+    openSelection();
 }
 
 /* Dessin d'une scène */
@@ -143,11 +143,9 @@ function preparerScene(scene, rang) {
         return cell;
     };
     AIDE_MOTS.forEach(function(data, id) {
-        var v = data.orientation == "v";
-        poser(v ? data.y : data.y + 1, v ? data.x + 1 : data.x, "cell_number " + data.orientation, id + 1).dataset.numero = id;
+        poser(...caseDuMot(data, -1), "cell_number " + data.orientation, id + 1).dataset.numero = id;
         [...data.mot].forEach(function(lettre, j) {
-            var li = v ? data.y + 1 + j : data.y + 1;
-            var col = v ? data.x + 1 : data.x + 1 + j;
+            var [li, col] = caseDuMot(data, j);
             var cle = `${li}_${col}`;
             if (!cases.has(cle)) {
                 cases.set(cle, poser(li, col, "cell_yellow", ""));
@@ -164,7 +162,7 @@ function getAideNumero(scene, id) {
 
 function getAideCases(scene, id) {
     var data = AIDE_MOTS[id];
-    return [...data.mot].map((lettre, j) => scene.querySelector(data.orientation == "v" ? `[data-case="${data.y + 1 + j}_${data.x + 1}"]` : `[data-case="${data.y + 1}_${data.x + 1 + j}"]`));
+    return [...data.mot].map((lettre, j) => scene.querySelector(`[data-case="${caseDuMot(data, j).join("_")}"]`));
 }
 
 function ouvrirAideCase(cell, lettre, rang, animation) {

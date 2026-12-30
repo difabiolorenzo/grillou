@@ -9,6 +9,7 @@
  */
 var sortie_son = null; // {ctx, entree, bruit, groupe, fin}
 var VOLUME_SONS = .8;
+var PAS_POINTS = .085; // secondes entre deux points, pour le son et pour le score affiché
 var GAMME = [75, 77, 79, 82, 84, 87, 89, 91, 94, 96]; // mi bémol, gamme de cinq notes
 
 // Équilibre entre les sons : les grands moments dominent, sans saturer
@@ -94,9 +95,9 @@ var SONS = {
     },
     points: function(o, options) {
         for (var i=0; i<options.nombre; i++) {
-            o.note(i * .085, 87 + i, .15, .14);
+            o.note(i * PAS_POINTS, 87 + i, .15, .14);
         }
-        o.note(options.nombre * .085, 94, .22, .5);
+        o.note(options.nombre * PAS_POINTS, 94, .22, .5);
     },
     manque: function(o, options) {
         for (var i=0; i<options.nombre; i++) {
@@ -140,6 +141,11 @@ var SONS = {
         o.accord(.55, [51, 58, 63], 1, .25);
     }
 };
+
+// Secondes entre deux cases d'une vague, comme --decalage (base.css)
+function getPasVague() {
+    return .06 * Math.max(getVitesse(), .5);
+}
 
 function jouerSon(nom, options) {
     // Un navigateur refuse le son tant que le joueur n'a rien touché
@@ -264,7 +270,7 @@ function getInstruments(sortie, vers, depart) {
 
     var o = {
         fin: depart,
-        pas: .06 * Math.max(getVitesse(), .5), // entre deux cases d'une vague, comme --decalage (base.css)
+        pas: getPasVague(),
 
         // Lame de bois, une octave sous la note écrite
         note: function(t, note, force, duree, pan) {

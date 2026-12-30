@@ -54,6 +54,15 @@ function fermerEnDehors() {
     });
 }
 
+// Raccourci d'annulation : "annuler" (Ctrl+Z), "refaire" (Ctrl+Y ou Ctrl+Maj+Z), ou ""
+function getRaccourciAnnulation(event) {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+        return "";
+    }
+    var touche = event.key.toLowerCase();
+    return touche == "z" ? (event.shiftKey ? "refaire" : "annuler") : touche == "y" && !event.shiftKey ? "refaire" : "";
+}
+
 /* Code d'une grille : copie, et champ pour l'importer */
 
 // Champ du code d'une fenêtre, "creation" ou "parametres" : il reste caché tant qu'il ne sert pas

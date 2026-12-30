@@ -1,5 +1,5 @@
 /*
- * Paramètres du jeu, ouverts depuis le menu principal.
+ * Réglages du jeu : ceux de la fenêtre Paramètres du menu principal, et ceux de la partie (difficulté, premier mot offert, chrono), qui se choisissent dans l'écran de sélection (selection.js).
  * Les choix sont dans reglages et enregistrés dans le navigateur (localStorage) à chaque changement.
  * Les temps et l'objectif de chaque difficulté sont dans REGLES (partie.js).
  */
@@ -8,7 +8,7 @@ var CLE_REGLAGES = "grillou_reglages";
 var reglages = {
     difficulte: 2, // 1 facile, 2 normal, 3 difficile
     premier_mot: true, // un mot est offert au début d'une grille
-    sans_chrono: false,
+    sans_chrono: false, // l'interrupteur affiche l'inverse, « Chrono » ; ce nom reste, pour les choix déjà enregistrés
     sons: true,
     saut_connu: false, // le premier Grand saut a été confirmé, voir demanderSaut (partie.js)
     club: false, // fenêtre publique et régie, voir club/regie.js
@@ -53,6 +53,9 @@ function changerReglage(nom, valeur) {
     appliquerAffichage();
     if (parametres.open) {
         showParametres();
+    }
+    if (selection.open) {
+        showRegles();
     }
 }
 
@@ -100,19 +103,14 @@ function openParametres() {
 }
 
 function showParametres(message) {
-    var difficulte = getDifficulte();
-    parametres.querySelector(`[name=difficulte][value="${reglages.difficulte}"]`).checked = true;
     parametres.querySelector(`[name=animations][value="${getAnimations()}"]`).checked = true;
-    parametres_premier_mot.checked = reglages.premier_mot;
-    parametres_sans_chrono.checked = reglages.sans_chrono;
     parametres_sons.checked = reglages.sons;
     parametres_contraste.checked = getContraste();
-    parametres_difficulte.textContent = `${difficulte.objectif} points, ` + (reglages.sans_chrono ? "sans limite de temps" : `${difficulte.temps_question} s par question, ${difficulte.temps_mot} s par mot`);
 
     var nombre = getGrillesRemplies().length;
     parametres_compte.textContent = nombre == 0
         ? "Aucune grille créée sur cet appareil."
-        : `${compter(nombre, "grille")}, sur cet appareil seulement. ${nombre > 1 ? "Copiez-les pour les" : "Copiez-la pour la"} garder ailleurs.`;
+        : `${compter(nombre, "grille")}, sur cet appareil seulement. ${nombre > 1 ? "Copiez-les pour les" : "Copiez-la pour la"} garder ailleurs. Un navigateur peut effacer un jeu resté longtemps sans visite : installer Grillou réduit ce risque.`;
     parametres_copier.disabled = nombre == 0;
     parametres_effacer.disabled = nombre == 0;
     parametres_effacer.textContent = "Effacer toutes mes grilles";
@@ -163,6 +161,7 @@ function effacerGrilles() {
         return;
     }
     creation.grilles = [];
+    oublierChoix();
     ajouterGrille();
     ouvrirGrille(creation.ouverte);
     showParametres(creation.panne || "Toutes vos grilles sont effacées.");

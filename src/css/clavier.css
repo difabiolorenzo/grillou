@@ -4,7 +4,7 @@
     --clavier: calc(var(--touche) * 3 + 22px);
 }
 
-#clavier {
+#clavier, .tactile #partie_lettres {
     position: fixed;
     z-index: 2;
     right: 0;
@@ -22,7 +22,18 @@
     -webkit-user-select: none;
 }
 
-#clavier[hidden] {
+/* Pendant une question, les lettres prennent la place exacte du clavier : rien ne bouge */
+.tactile #partie_lettres {
+    grid-template-columns: repeat(9, 1fr);
+    gap: 5px;
+    width: auto;
+}
+
+.tactile .partie_lettre {
+    height: var(--touche);
+}
+
+#clavier[hidden], .tactile #partie_lettres[hidden] {
     display: none;
 }
 
@@ -98,26 +109,10 @@
     font-size: .875rem;
 }
 
-/* Le mode création s'ouvre depuis le menu principal */
-.tactile .actions_hotbar button:not(.accueil) {
-    display: none;
-}
-
-/* La liste des grilles prend l'allure d'un titre */
-.tactile .actions_hotbar select {
-    flex: 0 1 auto;
+.tactile #partie_titre {
     margin: 0 auto;
-    border-color: transparent;
     text-align: center;
-    text-overflow: ellipsis;
     font-size: 1rem;
-    color: var(--texte-clair);
-    background: none;
-}
-
-.tactile .actions_hotbar option {
-    color: var(--encre);
-    background: var(--bandeau-haut);
 }
 
 .tactile #game_layout, .tactile #game_question {
@@ -216,11 +211,72 @@
     display: none;
 }
 
+/* Un mot : ses cases, puis Passer. Valider est sur le clavier */
+.tactile #partie_cases {
+    flex: 1;
+    align-self: center;
+    width: auto;
+    margin: 0;
+}
+
+.tactile .partie_rang {
+    gap: 3px;
+}
+
+/* Grand saut : une ligne de numéros, puis les cases du mot choisi, assez larges pour le doigt */
+.tactile #partie_cases.liste:not([hidden]) {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--espace-2) 3px;
+}
+
+.tactile .liste .partie_rang {
+    display: contents;
+}
+
+.tactile .liste .partie_numero {
+    flex: 0 1 calc((100% - 27px) / 10);
+    min-width: 0;
+    max-width: 44px;
+    height: 36px;
+    margin: 0;
+}
+
+.tactile .liste .partie_rang.trouve .partie_numero {
+    opacity: .4;
+}
+
+.tactile .liste .partie_case {
+    order: 1;
+    flex: 0 1 40px;
+}
+
+.tactile .liste .partie_rang:not(.actif) .partie_case {
+    display: none;
+}
+
+/* Passe à la ligne entre les numéros et les cases */
+.tactile .liste::after {
+    content: "";
+    flex: 1 0 100%;
+}
+
+.tactile .partie_case {
+    height: 44px;
+    font-size: 1.5rem;
+}
+
+.tactile #partie_cases:not([hidden]) ~ #partie_form {
+    display: none;
+}
+
 .tactile #partie_reponse {
     flex: 1;
 }
 
-.tactile #partie_form:not([hidden]) + #partie_boutons {
+.tactile :is(#partie_lettres, #partie_form):not([hidden]) ~ #partie_boutons {
     flex-wrap: nowrap;
 }
 
@@ -247,11 +303,15 @@
     font-size: .9375rem;
 }
 
-.tactile #partie_form:not([hidden]) ~ #partie_saut small {
-    display: none;
+.tactile #partie_lettres:not([hidden]) ~ #partie_saut {
+    flex: 1;
 }
 
-.tactile #partie_form[hidden] ~ #partie_saut {
+.tactile #partie_lettres:not([hidden]) ~ #partie_saut small {
+    font-size: .8125rem;
+}
+
+.tactile #partie_lettres[hidden] ~ #partie_saut {
     flex: 1 0 100%;
     min-height: 52px;
     margin-top: var(--espace-2);
@@ -259,7 +319,7 @@
 }
 
 /* Sans clavier affiché, sa place sert aux numéros et aux boutons */
-.tactile:has(#clavier[hidden]) #game_view {
+.tactile:has(#clavier[hidden]):has(#partie_lettres[hidden]) #game_view {
     padding-bottom: var(--espace-2);
 }
 
@@ -280,7 +340,7 @@
         --grille: calc(var(--case) * 10 + var(--joint) * 9 + 16px);
     }
 
-    .tactile #clavier {
+    .tactile :is(#clavier, #partie_lettres) {
         left: calc(var(--gouttiere, 0px) + var(--grille) + var(--espace-2) + var(--espace-3));
         right: var(--espace-2);
         max-width: none;

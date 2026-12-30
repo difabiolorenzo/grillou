@@ -3,7 +3,7 @@
  * À chaque changement d'un fichier du jeu, augmenter VERSION : sinon les joueurs gardent l'ancienne version.
  * Un fichier ajouté au jeu doit aussi être ajouté à PRECACHE.
  */
-const VERSION = 18;
+const VERSION = 33;
 const PREFIXE = "grillou-v";
 const CACHE = PREFIXE + VERSION;
 
@@ -16,18 +16,20 @@ const PRECACHE = [
     "./src/css/composants.css",
     "./src/css/menu.css",
     "./src/css/bibliotheque.css",
+    "./src/css/selection.css",
     "./src/css/jeu.css",
     "./src/css/creation.css",
     "./src/css/aide.css",
     "./src/css/clavier.css",
     "./src/css/club.css",
     "./src/font/Montserrat/style.css",
-    "./src/font/Montserrat/Montserrat.ttf",
+    "./src/font/Montserrat/Montserrat.woff2",
     "./src/font/Montserrat/OFL.txt",
     "./src/js/main.js",
     "./src/js/outils.js",
     "./src/js/grille.js",
     "./src/js/partie.js",
+    "./src/js/saisie.js",
     "./src/js/reglages.js",
     "./src/js/sons.js",
     "./src/js/placement.js",
@@ -35,6 +37,7 @@ const PRECACHE = [
     "./src/js/creation.js",
     "./src/js/clavier.js",
     "./src/js/bibliotheque.js",
+    "./src/js/selection.js",
     "./src/js/aide.js",
     "./src/js/club/regie.js",
     "./src/js/club/annulation.js",
@@ -68,7 +71,7 @@ self.addEventListener("activate", function(event) {
     );
 });
 
-// Le cache d'abord, le réseau ensuite ; ce qui vient du réseau est gardé
+// Le cache d'abord, le réseau ensuite ; ce qui vient du réseau est gardé. Sur localhost, l'inverse : un essai montre toujours les derniers fichiers
 self.addEventListener("fetch", function(event) {
     if (event.request.method != "GET" || !event.request.url.startsWith(self.registration.scope)) {
         return;
@@ -79,6 +82,9 @@ self.addEventListener("fetch", function(event) {
 async function repondre(event) {
     const cache = await caches.open(CACHE);
     const garde = await cache.match(event.request, {ignoreSearch: true});
+    if (garde && ["localhost", "127.0.0.1"].includes(self.location.hostname)) {
+        return fetch(event.request, {cache: "no-cache"}).catch(() => garde);
+    }
     if (garde) {
         return garde;
     }

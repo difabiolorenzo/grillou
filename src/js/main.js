@@ -3,6 +3,7 @@ game = {
     mots: [],
     grilles: [],
     finales: [],
+    choix: "0", // grille à jouer, voir getGrille (grille.js)
     partie: null, // état de la partie en cours, voir partie.js
     grille_en_cours: [],
     question_en_cours: null,
@@ -17,6 +18,7 @@ function init() {
     initRegie();
     switchMode("menu");
     fermerEnDehors();
+    initSaisie();
     initClavier();
     showBoutonSon();
     bouton_son.addEventListener("mousedown", event => event.preventDefault()); // le champ de réponse garde le focus
@@ -36,41 +38,25 @@ async function installerHorsLigne() {
     }
 }
 
-// grille : valeur à choisir dans la liste des grilles, facultative
+// grille : grille à jouer, au format de game.choix, facultative
 function switchMode(mode, grille) {
     stopPartie();
-    jouerSon(mode == "menu" ? "titre" : "volet");
+    game.mode = mode;
 
-    // Changement affichage grille
     if (mode == "menu") {
-        game.mode = "menu";
         showMenu();
     } else if (mode == "making") {
-        game.mode = "making";
-
         openCreation();
     } else {
-        game.mode = "game";
-        fillGridChoice(grille);
+        game.choix = grille || game.choix;
+        verifierChoix();
         startGameGrid();
-    }  
+    }
+    jouerSon(mode == "menu" ? "titre" : "volet"); // après startGameGrid, qui coupe les sons de la partie précédente
 
-    var menu_view = document.getElementById("menu_view");
-    var making_view = document.getElementById("making_view");
-    var game_view = document.getElementById("game_view");
-
-    menu_view.style.display = "none";
-    making_view.style.display = "none";
-    game_view.style.display = "none";
-
-    // Affichage de la vue du mode choisi
-    if (mode == "menu") {
-        menu_view.style.display = "";
-    } else if (mode == "making") {
-        making_view.style.display = "";
-    } else {
-        game_view.style.display = "";
-    }    
+    ["menu", "making", "game"].forEach(function(vue) {
+        document.getElementById(`${vue}_view`).style.display = vue == mode ? "" : "none";
+    });
 
     // Le bouton du son suit la vue
     document.getElementById(`${mode}_view`).prepend(bouton_son);

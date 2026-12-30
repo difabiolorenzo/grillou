@@ -49,6 +49,10 @@
     background: var(--case-gagnee-haut);
 }
 
+.aide_grille:has(.possible) .cell_number:not(.possible) {
+    visibility: hidden;
+}
+
 .aide_grille :is(.cell_yellow, .cell_white, .cell_number) {
     transition: opacity var(--duree-moyenne);
 }

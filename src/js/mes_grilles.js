@@ -11,6 +11,7 @@ function chargerCreations() {
     }
     var ouverte = creation.ouverte;
     var titre = creation.grilles && getCreation().titre;
+    var choisie = creation.grilles && game.choix.startsWith("perso_") && getSelectedGrille().titre;
     try {
         var donnees = JSON.parse(localStorage.getItem(CREATION.cle));
         creation.grilles = donnees.grilles;
@@ -32,7 +33,11 @@ function chargerCreations() {
         if (place >= 0) {
             creation.ouverte = place;
         }
+        if (choisie && getSelectedGrille()?.titre != choisie) {
+            oublierChoix();
+        }
         creation.historique = [];
+        creation.annules = [];
         if (creation.saisie && creation.saisie.index != null) {
             viderSaisie("Vos grilles ont changé dans un autre onglet."); // le mot modifié a pu bouger ou disparaître
         }
@@ -40,13 +45,13 @@ function chargerCreations() {
 }
 
 // Un autre onglet a enregistré des grilles : les relire avant d'enregistrer ici, sinon les siennes seraient effacées
-// Pendant une partie, elles sont relues à la sortie : la grille jouée ne doit pas changer
+// Pendant une partie, elles sont relues à la sortie : la grille jouée ne doit pas changer. L'écran de sélection ne s'ouvre qu'avant une partie ou une fois qu'elle est finie
 addEventListener("storage", function(event) {
     if (event.key != CREATION.cle || !creation.grilles || creation.panne) {
         return;
     }
     creation.perimee = true;
-    if (game.mode == "game") {
+    if (game.mode == "game" && !selection.open) {
         return;
     }
     chargerCreations();
@@ -59,6 +64,9 @@ addEventListener("storage", function(event) {
     if (parametres.open) {
         showParametres();
     }
+    if (selection.open) {
+        preparerSelection();
+    }
     if (bibliotheque.open) {
         showCreees();
     }
@@ -68,8 +76,17 @@ function enregistrerCreations() {
     try {
         localStorage.setItem(CREATION.cle, JSON.stringify({ouverte: creation.ouverte, grilles: creation.grilles}));
         creation.panne = "";
+        protegerCreations();
     } catch (erreur) {
         creation.panne = "Le navigateur refuse d'enregistrer : copiez le code de la grille avant de quitter.";
+    }
+}
+
+// Demande au navigateur de ne pas effacer les grilles : sans cela, Safari le fait après 7 jours sans visite. Il peut refuser, surtout si le jeu n'est pas installé
+function protegerCreations() {
+    if (!creation.protegee && navigator.storage?.persist) {
+        creation.protegee = true;
+        navigator.storage.persist().catch(() => {});
     }
 }
 

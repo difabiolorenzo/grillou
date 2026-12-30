@@ -4,19 +4,18 @@
  *
  * Étapes (game.partie.etape) :
  * attente -> question -> choix -> mot -> suite -> question... -> fin
- * saut : tous les mots restants, sans définition, possible à tout moment, sauf pendant un mot sur un écran tactile ; une erreur fait perdre les points en jeu
+ * saut : tous les mots restants, sans définition ni chrono, possible à tout moment, sauf pendant un mot sur un écran tactile ; une erreur fait perdre les points en jeu
  * derniere : plus de question, seul le Grand saut peut encore finir la grille
  * Finale : lettres -> prete -> attente (la grille se construit) -> finale -> fin
  */
 var REGLES = {
     questions: 12, // nombre maximum de questions
-    // Selon la difficulté choisie dans les paramètres : points qui ouvrent la finale, et temps en secondes
+    // Selon la difficulté choisie avant la partie : points qui ouvrent la finale, et temps en secondes
     difficultes: {
         1: {objectif: 20, temps_question: 30, temps_mot: 25},
         2: {objectif: 30, temps_question: 20, temps_mot: 15},
         3: {objectif: 40, temps_question: 15, temps_mot: 10}
     },
-    temps_saut: 20, // pour chaque mot
     temps_finale: 70,
     lettres_finale: 5
 };
@@ -26,8 +25,8 @@ function getDifficulte() {
 }
 
 // Points qui ouvrent la finale. Une petite grille créée en demande moins : tous ses points, sans le mot offert, même le plus long
-function getObjectif() {
-    var longueurs = game.grille_en_cours.map(m => m.mot.length);
+function getObjectif(mots) {
+    var longueurs = (mots || game.grille_en_cours).map(m => m.mot.length);
     return Math.min(getDifficulte().objectif, longueurs.reduce((total, n) => total + n, 0) - Math.max(...longueurs));
 }
 
@@ -39,11 +38,13 @@ function startPartie() {
         finale: finale,
         score: 0,
         points_saut: 0, // points gagnés seulement si le Grand saut réussit
+        liste_saut: [], // places des mots à trouver au Grand saut, dans l'ordre de la liste
         questions: [], // questions déjà posées
         trouves: new Set(), // places des mots dans game.grille_en_cours
         manques: new Set(),
         lettres: [], // lettres ouvertes en finale
         historique: [], // étapes passées, pour les annuler en mode club, voir club/annulation.js
+        annulees: [], // étapes annulées, pour les refaire
         temps: 0,
         chrono: null,
         attente: null
@@ -88,6 +89,7 @@ function stopPartie() {
     if (game.partie) {
         stopChrono();
         clearTimeout(game.partie.attente);
+        clearInterval(decompte_points);
         couperSons();
     }
     document.body.classList.remove("finale");
@@ -148,13 +150,13 @@ function setEtape(etape, texte, boutons) {
     game.partie.etape = etape;
     partie_etape.textContent = texte;
 
-    var saisie = ["question", "mot", "saut", "finale"].includes(etape);
+    var saisie = ["mot", "saut", "finale"].includes(etape);
     partie_form.hidden = !saisie;
+    partie_cases.hidden = etape != "mot" && etape != "saut";
+    partie_reponse.hidden = !partie_cases.hidden;
+    preparerCases();
     showClavier();
     partie_reponse.value = "";
-    partie_reponse.maxLength = etape == "question" ? 1 : 12;
-    partie_reponse.placeholder = etape == "question" ? "Lettre" : "Mot";
-    partie_reponse.setAttribute("aria-label", etape == "question" ? "Votre lettre" : "Votre mot");
 
     partie_boutons.replaceChildren(...(boutons || []).map(function([texte, action, principal, desactive]) {
         var bouton = document.createElement("button");
@@ -186,18 +188,47 @@ function setEtape(etape, texte, boutons) {
     partie_saut_points.textContent = `${compter(getPointsRestants(), "point")} en jeu`;
 
     // Le clavier suffit pour jouer
-    var cible = saisie ? partie_reponse
+    var cible = !partie_cases.hidden ? partie_cases
+        : saisie ? partie_reponse
+        : etape == "question" ? partie_lettres // aucune lettre choisie d'avance : Entrée ne doit rien envoyer
         : etape == "choix" ? partie_mots.querySelector("button")
         : etape == "derniere" ? partie_saut
         : partie_boutons.querySelector("button:enabled");
     if (cible) {
-        cible.focus({preventScroll: !saisie});
+        cible.focus({preventScroll: !saisie && etape != "question"});
     }
     memoriserEtape(etape, texte, boutons);
     showRegie();
 }
 
+var decompte_points = null;
+
+// Le score affiché monte point par point, une fois le mot découvert, avec les notes du son « points »
+// avant : score d'avant ces points ; nombre : cases retournées ; retard : attente de plus, en secondes
+// game.partie.score a déjà sa valeur finale : tout appel à showScore l'affiche et arrête le décompte
+function compterPoints(avant, nombre, retard) {
+    var gain = game.partie.score - avant;
+    if (gain == 0) {
+        return;
+    }
+    showScore();
+    partie_score.parentElement.classList.remove("gain");
+    partie_score.textContent = avant;
+    retard = (retard || 0) + nombre * getPasVague() + .55;
+    jouerSon("points", {nombre: gain, retard: retard});
+    var debut = performance.now() + retard * 1000;
+    decompte_points = setInterval(function() {
+        var points = Math.floor((performance.now() - debut) / 1000 / PAS_POINTS) + 1;
+        if (points >= gain) {
+            showScore();
+        } else if (points > 0) {
+            partie_score.textContent = avant + points;
+        }
+    }, 20);
+}
+
 function showScore() {
+    clearInterval(decompte_points);
     var score = game.partie.finale ? `${game.partie.trouves.size}/${game.grille_en_cours.length}` : game.partie.score;
     if (partie_score.textContent != score) {
         partie_score.textContent = score;
@@ -252,7 +283,6 @@ function compterMot(id) {
     game.partie.trouves.add(id);
     game.partie.manques.delete(id);
     game.partie[game.partie.etape == "saut" ? "points_saut" : "score"] += game.grille_en_cours[id].mot.length;
-    showScore();
 }
 
 // Un mot dont toutes les lettres sont apparues est trouvé aussi
@@ -349,6 +379,7 @@ function donnerReponse(texte) {
         var id = getMotsRestants().find(i => game.grille_en_cours[i].mot == reponse);
         if (id != undefined) {
             trouverMot(id);
+            showScore();
             jouerSon(etape == "saut" ? "mot" : "motfinale", {nombre: reponse.length});
             etape == "saut" ? suiteSaut() : suiteFinale(`${reponse} trouvé`);
         } else if (etape == "saut") {
@@ -365,10 +396,14 @@ function donnerReponse(texte) {
 function bonneLettre() {
     stopChrono();
     definition_reponse.className = "displayed";
+    noterQuestion();
     // Les cases finissent de se retourner quand leurs notes arrivent
+    var avant = game.partie.score;
+    var nombre = displayLetter(game.question_en_cours.reponse);
     jouerSon("juste");
-    jouerSon("lettre", {nombre: displayLetter(game.question_en_cours.reponse), retard: .35});
+    jouerSon("lettre", {nombre: nombre, retard: .35});
     compterMotsComplets();
+    compterPoints(avant, nombre, .35);
 
     if (getMotsPossibles().length > 0) {
         setEtape("choix", "Bonne lettre ! Choisissez un mot");
@@ -395,7 +430,7 @@ function bonMot() {
     var avant = game.partie.score;
     trouverMot(game.mot_en_cours);
     jouerSon("mot", {nombre: mot.length});
-    jouerSon("points", {nombre: game.partie.score - avant, apres: true});
+    compterPoints(avant, mot.length);
     showSuite(`${mot} trouvé : ${compter(game.partie.score - avant, "point")}`);
 }
 
@@ -411,6 +446,7 @@ function mauvaiseReponse(message, erreur) {
     }
     if (game.partie.etape == "question") {
         definition_reponse.className = "displayed";
+        noterQuestion();
         showSuite(message);
         return;
     }
@@ -444,7 +480,7 @@ function demanderSaut() {
         return;
     }
     clearInterval(game.partie.chrono);
-    saut_regle.textContent = `Donnez tous les mots restants, sans définition${reglages.sans_chrono ? "" : `, en ${REGLES.temps_saut} secondes chacun`}. À la première erreur, la grille s'arrête.`;
+    saut_regle.textContent = `Donnez tous les mots restants, sans définition et sans limite de temps. À la première erreur, la grille s'arrête.`;
     saut_gardes.textContent = game.partie.score;
     saut_risques.textContent = getPointsRestants();
     saut_confirmation.returnValue = "";
@@ -461,13 +497,14 @@ function repondreSaut() {
     if (partie_chrono.classList.contains("actif") && !game.partie.pause) {
         startChrono(game.partie.temps);
     }
-    if (!partie_form.hidden) {
-        partie_reponse.focus({preventScroll: true});
-    }
+    (partie_form.hidden ? partie_lettres : partie_cases.hidden ? partie_reponse : partie_cases).focus({preventScroll: true});
 }
 
 function lancerSaut() {
+    stopChrono();
     showMotEnJeu(null);
+    effacerLettres();
+    game.partie.liste_saut = getMotsRestants();
     jouerSon("saut");
     showBanner("Donnez tous les mots restants, sans définition et sans erreur", `${compter(getPointsRestants(), "point")} en jeu`);
     suiteSaut();
@@ -481,9 +518,9 @@ function suiteSaut() {
         finGrille(`Grand saut réussi : ${compter(game.partie.points_saut, "point")} de plus`);
         return;
     }
-    setEtape("saut", restants == 1 ? "Grand saut, dernier mot" : `Grand saut, encore ${restants} mots`,
-        reglages.sans_chrono ? [["Abandonner", () => mauvaiseReponse("Vous avez abandonné")]] : []);
-    startChrono(REGLES.temps_saut);
+    // Les points en jeu y sont répétés : le bandeau est caché quand la liste a besoin de sa place
+    setEtape("saut", `Grand saut : ${restants == 1 ? "dernier mot" : `encore ${restants} mots`}, ${compter(game.partie.points_saut + getPointsRestants(), "point")} en jeu`,
+        [["Abandonner", () => mauvaiseReponse("Vous avez abandonné")]]);
 }
 
 function finGrille(message) {
@@ -499,7 +536,7 @@ function finGrille(message) {
         gagne ? `Objectif atteint : ${game.partie.score} points` : `${compter(game.partie.score, "point")}, il en fallait ${objectif}`,
         `${compter(trouves, "mot")} sur ${game.grille_en_cours.length}`
     );
-    var boutons = [["Rejouer cette grille", startGameGrid, !gagne]];
+    var boutons = [["Rejouer cette grille", startGameGrid, !gagne], ["Autre grille", openSelection]];
     if (gagne && game.finales.length > 0) {
         boutons.unshift(["Jouer la finale", lancerFinale, true]);
     }
@@ -509,7 +546,7 @@ function finGrille(message) {
 /* Finale */
 
 function lancerFinale() {
-    choix_grille.value = "finale_" + Math.floor(Math.random() * game.finales.length);
+    game.choix = "finale_" + Math.floor(Math.random() * game.finales.length);
     startGameGrid();
 }
 
@@ -541,6 +578,7 @@ function decouvrirFinale() {
         // Chaque lettre commence sa propre vague : les notes suivent la plus longue
         jouerSon("lettre", {nombre: Math.max(...game.partie.lettres.map(displayLetter))});
         compterMotsComplets();
+        showScore();
         startChrono(REGLES.temps_finale);
         suiteFinale("Dans l'ordre de votre choix");
     });
@@ -574,5 +612,5 @@ function finFinale() {
         message += `, avec ${temps} secondes d'avance`;
     }
     setEtape("fin", message,
-        [["Rejouer la finale", startGameGrid, true], ["Menu principal", () => switchMode("menu")]]);
+        [["Rejouer la finale", startGameGrid, true], ["Autre grille", openSelection]]);
 }

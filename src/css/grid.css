@@ -51,6 +51,23 @@ td div {
     background: var(--case-trouvee);
 }
 
+/* Lettre que le joueur est en train d'écrire (saisie.js) : elle garde la couleur de la case tant qu'elle n'est pas validée */
+#game_grid [data-saisie]::after {
+    content: attr(data-saisie);
+    position: static;
+    z-index: auto;
+    opacity: 1;
+    color: var(--encre);
+    background: none;
+    animation: none;
+}
+
+/* Grand saut : mot choisi dans la liste. */
+#game_grid .cell_number[data-actif] {
+    color: var(--encre);
+    background: var(--case-gagnee-haut);
+}
+
 /* Numéro d'un mot : sa flèche touche la première case et donne le sens de lecture */
 .cell_number {
     border: 2px solid var(--texte-clair);
@@ -308,6 +325,11 @@ button.grid_number:disabled {
 #game_grid .cell_number:has(button:enabled):hover {
     color: var(--texte-clair);
     background: var(--case-active-bas);
+}
+
+/* Pendant ce choix, les autres numéros disparaissent sans que rien ne bouge */
+#game_grid:has(button:enabled) .cell_number:not(:has(button:enabled)) {
+    visibility: hidden;
 }
 
 #game_grid .cell_number:focus-within:has(:focus-visible) {

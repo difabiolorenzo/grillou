@@ -1,5 +1,5 @@
 /* Bibliothèque (bibliotheque.js) */
-#biblio_mots, #biblio_creees, #biblio_jouees {
+#biblio_mots, #biblio_questions, #biblio_creees, #biblio_grilles, #biblio_grilles_liste {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--espace-2);
@@ -37,15 +37,96 @@
     background: color-mix(in srgb, var(--fond-profond) 78%, transparent);
 }
 
-/* Les 600 mots ne sont dessinés qu'à l'approche de l'écran */
-#biblio_liste li:nth-child(n + 25) {
-    content-visibility: auto;
-    contain-intrinsic-size: auto none auto 56px;
+/* La recherche, fixée en haut, ne couvre pas le premier mot d'une nouvelle page */
+#biblio_liste {
+    scroll-margin-top: calc(var(--bord) + 64px);
+}
+
+#biblio_pages {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--espace-2);
+    font-size: .9375rem;
+    font-weight: 700;
+}
+
+#biblio_pages .grillou-btn {
+    padding: 8px 6px;
+    font-size: .9375rem;
+}
+
+#biblio_filtres {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: var(--espace-2) var(--espace-3);
 }
 
 .biblio_mots strong {
     display: block;
     font-weight: 800;
+}
+
+/* Choix d'une lettre, pour les mots et les questions */
+.biblio_lettres {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    gap: var(--espace-1);
+}
+
+.biblio_lettre {
+    min-height: 44px;
+    padding: 0;
+    border: 2px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-case);
+    font: 800 1.25rem/1 var(--police);
+    color: var(--texte-clair);
+    background: var(--fond-profond);
+    cursor: pointer;
+}
+
+.biblio_lettre[aria-pressed=true] {
+    color: var(--encre);
+    background: linear-gradient(var(--case-gagnee-haut), var(--case-gagnee-bas));
+}
+
+/* « Tous » */
+#biblio_mots_lettres .biblio_lettre:first-child {
+    grid-column: span 2;
+    font-size: 1rem;
+}
+
+.biblio_lettre:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.biblio_lettre:focus-visible {
+    outline: 3px solid var(--texte-clair);
+    outline-offset: 2px;
+}
+
+#biblio_questions_liste strong {
+    margin-top: 4px;
+    letter-spacing: .04em;
+}
+
+#biblio_questions_liste u {
+    text-underline-offset: 3px;
+}
+
+#biblio_questions_liste mark {
+    color: var(--case-gagnee-haut);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    background: none;
+}
+
+.biblio_propos {
+    display: block;
+    margin-top: 4px;
+    font-weight: 700;
+    letter-spacing: .12em;
 }
 
 ol.biblio_mots {
@@ -103,6 +184,15 @@ ol.biblio_mots strong::before {
 .biblio_grille small {
     display: block;
     margin-top: 2px;
+}
+
+/* Pas encore jouée : rien à déplier */
+.biblio_grille.cachee {
+    padding: 8px 12px;
+    border-style: dashed;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.25;
 }
 
 .biblio_grille .grillou-btn {

@@ -1,0 +1,202 @@
+/* Écran de sélection, avant une partie (selection.js) */
+.fenetre.ecran#selection[open] {
+    grid-template-rows: auto auto auto 1fr;
+    align-content: stretch;
+}
+
+#selection .creation_ligne {
+    justify-content: space-between;
+}
+
+#selection_hasard {
+    flex: none;
+    min-height: 44px;
+    padding: 6px 14px;
+    font-size: .9375rem;
+}
+
+#selection .segments {
+    margin: 0;
+}
+
+#selection fieldset .segments {
+    margin-top: var(--espace-2);
+}
+
+/* Réglages sans effet sur une finale */
+#selection :is(fieldset:disabled, .interrupteur:has(:disabled)) {
+    opacity: .5;
+}
+
+#selection fieldset:disabled input, #selection .interrupteur:has(:disabled), #selection .interrupteur :disabled {
+    cursor: default;
+}
+
+#selection_liste {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    gap: var(--espace-2);
+}
+
+#selection_liste > p {
+    grid-column: 1 / -1;
+}
+
+#selection_liste label {
+    position: relative;
+    display: grid;
+    scroll-margin: 96px 0 var(--espace-2); /* hauteur de la barre du haut */
+}
+
+/* Le vrai bouton radio couvre la carte, invisible, comme dans .segments */
+#selection_liste input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.carte {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 6px;
+    border: 3px solid transparent;
+    border-radius: var(--rayon-bandeau);
+    background: color-mix(in srgb, var(--fond-profond) 78%, transparent) padding-box;
+}
+
+:root[data-contraste=eleve] .carte {
+    border-color: var(--bandeau-cadre);
+}
+
+#selection_liste input:hover + .carte {
+    border-color: var(--bandeau-cadre);
+}
+
+.carte_texte {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.carte_texte b {
+    display: block;
+    font-size: 1.0625rem;
+    font-weight: 800;
+}
+
+.carte_texte small {
+    font-size: .875rem;
+}
+
+.carte_jouee {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 6px;
+    border: 2px solid currentColor;
+    border-radius: 6px;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.carte_dessin {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(10, 4px);
+    grid-auto-rows: 4px;
+    gap: 1px;
+    padding: 4px;
+    border-radius: 6px;
+    background: var(--fond-profond);
+}
+
+.carte_dessin .pleine {
+    background: var(--case-gagnee-bas);
+}
+
+.carte_dessin.cache {
+    place-content: center;
+    grid-template-columns: none;
+    grid-auto-rows: auto;
+    width: 57px;
+    height: 57px;
+    font-size: 1.625rem;
+    font-weight: 800;
+    color: var(--texte-clair);
+}
+
+#selection_liste input:checked + .carte {
+    border-color: var(--case-gagnee-haut);
+    color: var(--encre);
+    background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas)) padding-box;
+}
+
+#selection_liste input:checked + .carte small {
+    color: var(--encre);
+}
+
+#selection_liste input:focus-visible + .carte {
+    outline: 3px solid var(--encre);
+    box-shadow: 0 0 0 6px var(--texte-clair);
+}
+
+/* Sous le titre, et toujours visible quand la page défile : la partie se lance de partout */
+#selection_barre {
+    position: sticky;
+    z-index: 1;
+    top: calc(-1 * var(--bord)); /* la marge de la fenêtre compte dans la position */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: var(--rayon-carte);
+    background: var(--fond-profond);
+}
+
+:root[data-contraste=eleve] #selection_barre {
+    border: 2px solid var(--texte-clair);
+}
+
+#selection_barre b, #selection_barre span {
+    display: block;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+#selection_barre b {
+    font-size: 1.0625rem;
+    font-weight: 800;
+}
+
+#selection_lancer {
+    flex: none;
+    min-height: 56px;
+    padding-inline: 14px;
+}
+
+@media (min-width: 900px) {
+    .fenetre.ecran#selection[open] {
+        grid-template-columns: 340px minmax(0, 860px);
+        grid-template-rows: auto auto 1fr;
+        gap: var(--espace-3);
+    }
+
+    #selection .bloc {
+        align-self: start;
+    }
+
+    #selection_barre {
+        padding-inline: var(--espace-3);
+    }
+
+    #selection_lancer {
+        padding-inline: 20px;
+    }
+}

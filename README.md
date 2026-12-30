@@ -20,6 +20,8 @@ Grillou est un jeu de lettres et de mots croisés en français, pour un joueur, 
 
 ## Déroulement d'une partie
 
+« Jouer » ouvre le choix de la grille et des règles : difficulté, premier mot offert, avec ou sans chrono. Une grille est déjà choisie, il suffit de lancer la partie.
+
 1. Une question fait deviner une lettre. Une bonne réponse place cette lettre partout dans la grille.
 2. Le joueur choisit un mot qui contient cette lettre et le trouve grâce à sa définition. Un mot rapporte un point par lettre.
 3. À chaque question, le Grand saut permet de donner tous les mots restants, sans définition. Une seule erreur termine la grille.
@@ -31,14 +33,14 @@ Grillou est un jeu de lettres et de mots croisés en français, pour un joueur, 
 
 L'écran « Comment jouer » du menu principal montre ces étapes en trois scènes animées.
 
-La difficulté, le chrono, le contraste et les animations se règlent dans les paramètres.
+Les sons, le contraste et les animations se règlent dans les paramètres.
 
 ## Sur téléphone
 
-La grille, la question et un clavier intégré tiennent sur un seul écran.
+La grille, la question et les lettres à toucher tiennent sur un seul écran. Pour écrire un mot, un clavier intégré prend leur place.
 
 <p align="center">
-<img src="images/jeu-telephone.png" width="30%" alt="Une question sur téléphone, avec le clavier intégré">
+<img src="images/jeu-telephone.png" width="30%" alt="Une question sur téléphone, avec les 26 lettres à toucher">
 <img src="images/mot-telephone.png" width="30%" alt="La définition d'un mot, le reste de la grille pâlit">
 <img src="images/creation-telephone.png" width="30%" alt="Le mode création sur téléphone">
 </p>
@@ -53,7 +55,7 @@ Sur ordinateur, l'interrupteur « Mode club », en bas du menu principal, ajoute
 
 ## Bibliothèque
 
-La bibliothèque du menu principal montre les mots et leurs définitions, les grilles créées et les grilles déjà jouées. Les mots des grilles pas encore terminées y restent cachés.
+La bibliothèque du menu principal montre les mots et leurs définitions, les questions qui font deviner chaque lettre, les grilles créées et les grilles du jeu. Ce qui n'a pas encore été joué y reste caché, avec un bouton pour tout montrer.
 
 ## Développement
 
@@ -68,6 +70,7 @@ HTML, CSS et JavaScript, sans framework, sans dépendance et sans étape de comp
 | `src/css/` | Styles : base et éléments communs, puis un fichier par écran |
 | `src/font/`, `src/icones/` | Police et icônes |
 | `images/` | Bannière et captures de cette page |
+| `tests/verifier.js` | Contrôle des données, du placement des mots et de la liste hors ligne : `node tests/verifier.js` |
 | `sw.js`, `Manifest.webmanifest` | Installation et jeu sans réseau |
 
 Pour tester l'installation sur son ordinateur, lancer un serveur dans le dossier, par exemple `python -m http.server`, puis ouvrir `http://localhost:8000`.
