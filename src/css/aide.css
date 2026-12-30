@@ -1,6 +1,6 @@
 /* Écran « Comment jouer » (aide.js) */
 #aide {
-    --case: clamp(22px, min((100vw - 72px) / 7, (100dvh - 510px) / 7), 44px);
+    --case: clamp(22px, min((100vw - 124px) / 7, (100dvh - 510px) / 7), 44px);
 }
 
 #aide[open] {
@@ -17,6 +17,51 @@
 
 .aide_scene:not(.choisie) {
     display: none;
+}
+
+/* Pause, arrêter, recommencer : dans la scène, à droite de la grille */
+#aide_lecture {
+    z-index: 1;
+    grid-row: 3;
+    grid-column: 1;
+    place-self: start end;
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace-2);
+    margin: 14px 12px;
+}
+
+#aide_lecture[hidden] {
+    display: none;
+}
+
+#aide_lecture button {
+    display: grid;
+    place-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+}
+
+#aide_lecture svg {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+}
+
+#aide_pause[data-etat=lecture] .lecture, #aide_pause:not([data-etat=lecture]) .pause {
+    display: none;
+}
+
+@media (max-width: 899px) {
+    .aide_scene {
+        grid-row: 3;
+        grid-column: 1;
+    }
+
+    #aide_lecture:not([hidden]) ~ .aide_scene .aide_grille {
+        margin-right: 52px;
+    }
 }
 
 .aide_scene .aide_grille {
@@ -164,6 +209,10 @@
         gap: 10px;
         padding: 10px 12px;
     }
+
+    #aide_lecture {
+        margin-block: 10px;
+    }
 }
 
 /* Téléphone couché : la grille à gauche, le reste à droite */
@@ -185,6 +234,14 @@
 
     .aide_scene .aide_grille {
         grid-row: 1 / 3;
+    }
+
+    #aide_lecture:not([hidden]) ~ .aide_scene {
+        padding-right: 68px;
+    }
+
+    #aide_lecture:not([hidden]) ~ .aide_scene .aide_grille {
+        margin-right: 0;
     }
 }
 
@@ -211,5 +268,20 @@
     #aide #aide_jouer {
         display: block;
         flex: 0 1 240px;
+    }
+
+    /* Sous les scènes, au milieu : les commandes, puis Jouer */
+    #aide_lecture {
+        grid-row: 3;
+        grid-column: 2;
+        place-self: center start;
+        flex-direction: row;
+        margin: 0;
+    }
+
+    #aide_lecture:not([hidden]) ~ #aide_boutons {
+        grid-row: 3;
+        grid-column: 2;
+        padding-left: 164px;
     }
 }

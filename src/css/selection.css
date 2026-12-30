@@ -19,6 +19,12 @@
     margin: 0;
 }
 
+#selection legend small {
+    display: block;
+    font-size: .9375rem;
+    font-weight: 500;
+}
+
 #selection fieldset .segments {
     margin-top: var(--espace-2);
 }
@@ -95,7 +101,7 @@
     font-size: .875rem;
 }
 
-.carte_jouee {
+.carte_statut {
     display: inline-block;
     margin-left: 4px;
     padding: 0 6px;
@@ -164,6 +170,10 @@
     border: 2px solid var(--texte-clair);
 }
 
+#selection_barre p {
+    flex: 1;
+}
+
 #selection_barre b, #selection_barre span {
     display: block;
     text-wrap: balance;
@@ -179,6 +189,21 @@
     flex: none;
     min-height: 56px;
     padding-inline: 14px;
+}
+
+/* Téléphone : « Recommencer » et « Reprendre » passent sous le nom de la grille */
+@media (max-width: 599px) {
+    #selection_barre:has(#selection_recommencer:not([hidden])) {
+        flex-wrap: wrap;
+    }
+
+    #selection_barre:has(#selection_recommencer:not([hidden])) p {
+        flex-basis: 100%;
+    }
+
+    #selection_recommencer:not([hidden]), #selection_recommencer:not([hidden]) + #selection_lancer {
+        flex: 1;
+    }
 }
 
 @media (min-width: 900px) {

@@ -1,6 +1,6 @@
 /*
- * Saisie d'une réponse : 26 boutons pour une lettre (#partie_lettres), et une case par lettre pour un mot (#partie_cases). Au Grand saut, tous les mots restants sont en liste, dans l'ordre que le joueur veut.
- * La finale garde un champ ordinaire (#partie_reponse), plus rapide contre le temps.
+ * Saisie d'une réponse : 26 boutons pour une lettre (#partie_lettres), et une case par lettre pour un mot (#partie_cases).
+ * Au Grand saut et en finale, reglages.ecriture décide : tous les mots restants en liste, avec leurs cases, un champ ordinaire (#partie_reponse) où écrire n'importe lequel, ou les deux.
  * Sur un écran tactile, le clavier intégré écrit dans les cases, voir appuyer dans clavier.js.
  */
 
@@ -8,25 +8,48 @@ var rangs = []; // mots affichés, voir creerRang
 var rang_actif = 0;
 var cases_mot = []; // cases du rang actif. Une entrée par lettre : sa case dans la grille, son bouton, la bonne lettre, et « fixe » si elle est déjà trouvée
 var case_active = 0; // où va la prochaine lettre ; cases_mot.length quand le mot est complet
+var champ_actif = false; // avec les cases et le champ à l'écran, le dernier des deux où le joueur est allé
 
 function initSaisie() {
-    // Dans l'ordre alphabétique : un clavier AZERTY donnerait la réponse de plusieurs questions
     partie_lettres.replaceChildren(...[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(function(lettre) {
         var bouton = creerElement("button", lettre, "partie_lettre");
         bouton.type = "button";
-        bouton.onclick = () => game.partie.etape == "question" ? donnerReponse(lettre) : ecrireCase(lettre);
+        bouton.onclick = () => game.partie.etape == "question" ? donnerReponse(lettre) : ecrireLettre(lettre);
         return bouton;
     }));
     // Un clic ne prend pas le focus : la touche Entrée valide toujours le mot
-    [partie_lettres, partie_cases].forEach(groupe => groupe.addEventListener("mousedown", event => event.preventDefault()));
+    [partie_lettres, partie_cases, partie_form.querySelector("button")].forEach(groupe => groupe.addEventListener("mousedown", event => event.preventDefault()));
+    partie_reponse.addEventListener("focus", () => champ_actif = true);
+    partie_cases.addEventListener("focus", () => champ_actif = false);
     document.addEventListener("keydown", toucheSaisie);
-    // Le deuxième clic d'un double clic tombe sur ce qui remplace les lettres : il ne doit ni continuer, ni choisir un mot
-    [partie_boutons, partie_mots].forEach(groupe => groupe.addEventListener("click", event => event.detail > 1 && event.stopPropagation(), true));
+    // Le deuxième clic d'un double clic tombe sur ce qui remplace le bouton : il ne doit ni continuer, ni choisir un mot, ni lancer le Grand saut
+    [partie_boutons, partie_mots, partie_saut].forEach(groupe => groupe.addEventListener("click", event => event.detail > 1 && event.stopImmediatePropagation(), true));
+}
+
+// Pour une question, l'ordre alphabétique : un clavier AZERTY donnerait la réponse de plusieurs d'entre elles. Pour écrire un mot, la même disposition que le clavier intégré, avec des rangées centrées
+function rangerLettres(clavier) {
+    var rangees = clavier ? DISPOSITIONS[CLAVIER] : ["ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+    var boutons = new Map([...partie_lettres.children].map(bouton => [bouton.textContent, bouton]));
+    partie_lettres.classList.toggle("disposition", clavier);
+    partie_lettres.replaceChildren(...rangees.flatMap(rangee => [...rangee].map(function(lettre, i) {
+        var bouton = boutons.get(lettre);
+        bouton.tabIndex = clavier ? -1 : 0; // les touches écrivent déjà le mot : Tab va droit au champ ou à Valider
+        bouton.style.gridColumnStart = clavier && i == 0 ? Math.floor((10 - rangee.length) / 2) + 1 : "";
+        return bouton;
+    })));
 }
 
 function toucheSaisie(event) {
     var affichee = [partie_lettres, partie_cases].some(groupe => groupe.getClientRects().length > 0);
     if (!affichee || event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog:modal")) {
+        return;
+    }
+    if (document.activeElement == partie_reponse) {
+        // Le champ s'occupe de ses touches ; les flèches haut et bas ramènent aux cases
+        if (["ArrowUp", "ArrowDown"].includes(event.key) && !partie_cases.hidden) {
+            partie_cases.focus({preventScroll: true});
+            event.preventDefault();
+        }
         return;
     }
     var lettres = event.key.length == 1 ? normaliser(event.key) : "";
@@ -57,9 +80,14 @@ function toucheSaisie(event) {
     event.preventDefault();
 }
 
+// Où vont les lettres et Valider : dans le champ, ou dans les cases
+function ecritAuChamp() {
+    return partie_cases.hidden || (!partie_reponse.hidden && champ_actif);
+}
+
 // Bouton Valider et touche Entrée. Un mot incomplet n'est pas envoyé
 function validerReponse() {
-    if (rangs.length == 0) {
+    if (ecritAuChamp()) {
         donnerReponse(partie_reponse.value);
         return;
     }
@@ -71,29 +99,44 @@ function validerReponse() {
     }
     var reponse = cases_mot.map(getLettre).join("");
     var id = rangs[rang_actif].id;
-    if (game.partie.etape == "saut" && reponse != game.grille_en_cours[id].mot) {
-        mauvaiseReponse(`${reponse} n'est pas le mot ${id + 1}`, true);
+    if (game.partie.etape != "mot" && reponse != game.grille_en_cours[id].mot) {
+        var message = `${reponse} n'est pas le mot ${id + 1}`;
+        game.partie.etape == "saut" ? mauvaiseReponse(message, true) : refuserMot(message);
         return;
     }
     donnerReponse(reponse);
 }
 
-/* Cases d'un mot, ou des mots du Grand saut */
+// Efface un mot refusé en finale, là où il est écrit
+function viderReponse() {
+    if (ecritAuChamp()) {
+        partie_reponse.value = "";
+        secouer([partie_reponse]);
+        return;
+    }
+    var ecrites = cases_mot.filter(c => !c.fixe);
+    ecrites.forEach(c => delete c.cell.dataset.saisie);
+    activerCase(chercherVide(0));
+    secouer(ecrites.map(c => c.bouton));
+}
 
-// Un rang par mot. Au Grand saut, la liste garde les mots trouvés, pour que rien ne bouge
+/* Cases d'un mot, ou des mots du Grand saut et de la finale */
+
+// Un rang par mot. Au Grand saut et en finale, la liste garde les mots trouvés, pour que rien ne bouge
 // Les lettres écrites restent dans la grille, dans un attribut : deux mots qui se croisent partagent leur case, et la fenêtre publique, qui ne reçoit que le texte, ne les voit pas
 function preparerCases() {
     var etape = game.partie.etape;
-    var liste = etape == "saut";
+    var liste = etape == "saut" || etape == "finale";
     if (!liste) {
         effacerLettres();
     }
     game_grid.querySelectorAll(".cell_white[data-saisie]").forEach(cell => delete cell.dataset.saisie);
-    rangs = (liste ? game.partie.liste_saut : etape == "mot" ? [game.mot_en_cours] : []).map(creerRang);
-    partie_cases.classList.toggle("liste", liste);
+    rangs = (partie_cases.hidden ? [] : liste ? game.partie.liste_saut : [game.mot_en_cours]).map(creerRang);
+    partie_cases.classList.toggle("liste", liste && rangs.length > 0);
     partie_cases.style.setProperty("--rangs", Math.ceil(rangs.length / 2)); // sur deux colonnes, voir jeu.css
     partie_cases.setAttribute("aria-label", liste ? "Mots à trouver" : "Votre mot");
     partie_cases.replaceChildren(...rangs.map(r => r.element));
+    rangerLettres(rangs.length > 0);
     // Après un mot trouvé, on passe au suivant de la liste
     activerRang(rangs[rang_actif] && !rangs[rang_actif].trouve ? rang_actif : chercherRang(1));
 }
@@ -109,12 +152,12 @@ function creerRang(id, rang) {
         var fixe = cell.classList.contains("cell_white");
         var bouton = creerElement("button", "", "partie_case" + (fixe ? " fixe" : ""));
         bouton.disabled = fixe;
-        bouton.onclick = () => activerRang(rang, i);
+        bouton.onclick = () => choisirRang(rang, i);
         return {cell: cell, bouton: bouton, fixe: fixe, lettre: mot[i]};
     });
     numero.disabled = trouve;
     numero.ariaLabel = `Écrire le mot ${id + 1}`;
-    numero.onclick = () => activerRang(rang);
+    numero.onclick = () => choisirRang(rang);
     element.append(numero, ...cases.map(c => c.bouton));
     element.querySelectorAll("button").forEach(function(bouton) {
         bouton.type = "button";
@@ -126,6 +169,7 @@ function creerRang(id, rang) {
 function effacerLettres() {
     game_grid.querySelectorAll("[data-saisie]").forEach(cell => delete cell.dataset.saisie);
     rang_actif = 0;
+    champ_actif = game.partie.finale != undefined; // contre le temps, le champ d'abord
 }
 
 // Rang voisin dont le mot reste à trouver, en faisant le tour de la liste
@@ -137,6 +181,12 @@ function chercherRang(sens) {
         }
     }
     return rang_actif;
+}
+
+// Au clic, les lettres reviennent aussi dans les cases
+function choisirRang(rang, place) {
+    partie_cases.focus({preventScroll: true});
+    activerRang(rang, place);
 }
 
 // place : case choisie, sinon la première vide
@@ -162,7 +212,7 @@ function activerCase(place) {
             c.bouton.ariaLabel = `Lettre ${i + 1} : ${getLettre(c) || "vide"}`;
         });
     });
-    // Au Grand saut, le numéro du mot qu'on écrit ressort aussi dans la grille
+    // Dans une liste, le numéro du mot qu'on écrit ressort aussi dans la grille
     game_grid.querySelectorAll("[data-actif]").forEach(cell => delete cell.dataset.actif);
     if (partie_cases.classList.contains("liste")) {
         getCell(caseDuMot(game.grille_en_cours[rangs[rang_actif].id], -1)).dataset.actif = "";
@@ -185,6 +235,15 @@ function chercherVoisine(sens) {
         place += sens;
     }
     return cases_mot[place] ? place : -1;
+}
+
+// Clic sur une des 26 lettres
+function ecrireLettre(lettre) {
+    if (!ecritAuChamp()) {
+        ecrireCase(lettre);
+        return;
+    }
+    appuyer(lettre);
 }
 
 function ecrireCase(lettre) {

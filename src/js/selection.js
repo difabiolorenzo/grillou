@@ -10,12 +10,13 @@ function openSelection() {
     selection.scrollTop = 0;
 }
 
-// Une grille est déjà choisie : la dernière, ou, si elle a été terminée, la première grille du jeu qui ne l'a pas encore été
+// Une grille est déjà choisie : celle de la dernière partie commencée, sinon la dernière jouée, ou, si elle a été terminée, la première grille du jeu qui ne l'a pas encore été
 function preparerSelection() {
     verifierChoix();
     chargerParties();
-    selection_choix = game.choix;
-    if (estTerminee(game.choix)) {
+    var reprise = getDerniereReprise();
+    selection_choix = reprise || game.choix;
+    if (!reprise && estTerminee(game.choix)) {
         selection_choix = getChoix("jeu").find(choix => !estTerminee(choix)) || game.choix;
     }
     var genre = selection_choix.split("_")[0];
@@ -30,9 +31,10 @@ function quitterSelection() {
     }
 }
 
-function lancerSelection() {
+// Une partie commencée reprend, sauf avec « Recommencer »
+function lancerSelection(recommencer) {
     selection.close();
-    switchMode("game", selection_choix);
+    switchMode("game", selection_choix, !recommencer);
 }
 
 /* Grilles */
@@ -45,9 +47,23 @@ function getChoix(rayon) {
     return rayon == "finale" ? game.finales.map((finale, i) => "finale_" + i) : game.grilles.map((grille, i) => String(i));
 }
 
-function estTerminee(choix) {
+function getPartieJouee(choix) {
     var cle = getClePartie(getGrille(choix));
-    return parties_jouees.some(p => getClePartie(p) == cle);
+    return parties_jouees.find(p => getClePartie(p) == cle);
+}
+
+// Sa partie est allée jusqu'au bout, même s'il manque des mots : les réponses ont été montrées
+function estTerminee(choix) {
+    return getPartieJouee(choix) != undefined;
+}
+
+// « Jouée » seulement si tous les mots ont été trouvés
+function getStatutGrille(choix) {
+    var jouee = getPartieJouee(choix);
+    return getReprise(choix) ? "En cours"
+        : !jouee ? ""
+        : jouee.trouves < jouee.mots.length ? `${compter(jouee.trouves, "mot")} sur ${jouee.mots.length}`
+        : "Jouée";
 }
 
 function choisirRayonGrilles(rayon) {
@@ -69,8 +85,9 @@ function creerCarteGrille(choix) {
     bouton.checked = choix == selection_choix;
     var texte = creerElement("span", "", "carte_texte");
     var titre = creerElement("b", getTitreGrille(choix));
-    if (estTerminee(choix)) {
-        titre.append(" ", creerElement("span", "Jouée", "carte_jouee"));
+    var statut = getStatutGrille(choix);
+    if (statut) {
+        titre.append(" ", creerElement("span", statut, "carte_statut"));
     }
     texte.append(titre, creerElement("small", getEtatGrille(choix)));
     var cadre = creerElement("span", "", "carte");
@@ -122,19 +139,23 @@ function tirerGrille() {
 
 function showChoix() {
     selection_nom.textContent = getTitreGrille(selection_choix);
-    selection_etat.textContent = getEtatGrille(selection_choix);
+    var reprise = getReprise(selection_choix);
+    selection_etat.textContent = reprise ? `En cours, ${getEtatReprise(selection_choix)}` : getEtatGrille(selection_choix);
+    selection_lancer.textContent = reprise ? "Reprendre" : "Lancer la partie";
+    selection_recommencer.hidden = !reprise;
     showRegles();
 }
 
-// La finale a ses propres règles : ni difficulté ni mot offert
+// La finale a ses propres règles : ni difficulté ni mot offert. Celles d'une partie commencée ne changent pas : les règles choisies ici servent à la recommencer
 function showRegles() {
     var finale = selection_choix.startsWith("finale_");
     var difficulte = getDifficulte();
     selection.querySelector(`[name=difficulte][value="${reglages.difficulte}"]`).checked = true;
+    selection.querySelector(`[name=ecriture][value=${reglages.ecriture}]`).checked = true;
     selection_premier_mot.checked = reglages.premier_mot;
     selection_chrono.checked = !reglages.sans_chrono;
     selection_difficulte.disabled = selection_premier_mot.disabled = finale;
-    selection_detail.textContent = finale
+    selection_detail.textContent = (getReprise(selection_choix) ? "« Reprendre » garde les règles de la partie commencée, « Recommencer » suit celles-ci. " : "") + (finale
         ? `Finale : ${REGLES.lettres_finale} lettres à ouvrir, puis tous les mots à trouver ` + (reglages.sans_chrono ? "sans limite de temps" : `en ${REGLES.temps_finale} s`)
-        : `Objectif de ${getObjectif(getGrille(selection_choix).mots)} points, ` + (reglages.sans_chrono ? "sans limite de temps" : `${difficulte.temps_question} s par question, ${difficulte.temps_mot} s par mot`);
+        : `Objectif de ${getObjectif(getGrille(selection_choix).mots)} points, ` + (reglages.sans_chrono ? "sans limite de temps" : `${difficulte.temps_question} s par question, ${difficulte.temps_mot} s par mot`));
 }

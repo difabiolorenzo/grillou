@@ -71,7 +71,7 @@ function appuyer(touche) {
         return;
     }
     // Un mot s'écrit dans ses cases, voir saisie.js
-    if (champ == partie_reponse && !partie_cases.hidden) {
+    if (champ == partie_reponse && !ecritAuChamp()) {
         touche == "valider" ? validerReponse() : touche == "effacer" ? effacerCase() : ecrireCase(touche);
         return;
     }

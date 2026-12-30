@@ -1,6 +1,6 @@
 /*
  * Bibliothèque, ouverte depuis le menu principal : la base de mots, les questions par lettre, les grilles créées et les grilles du jeu.
- * Les grilles jouées sont enregistrées dans le navigateur (localStorage) à la fin d'une partie, quand toutes leurs lettres sont déjà dévoilées.
+ * Les grilles jouées, même s'il y manque des mots, sont enregistrées dans le navigateur (localStorage) à la fin d'une partie, quand toutes leurs lettres sont déjà dévoilées.
  * Un mot, une question ou une grille que le joueur n'a pas encore joué reste caché, pour ne pas donner de réponse, jusqu'à ce qu'il demande à tout voir.
  */
 var CLE_PARTIES = "grillou_parties";
@@ -82,6 +82,7 @@ function noterQuestion() {
 function openBibliotheque() {
     chargerCreations();
     chargerParties();
+    chargerEnCours();
     chargerQuestions();
     devoiles.clear();
     showMots();
@@ -267,12 +268,15 @@ function showGrilles() {
     var finies = new Set(parties_jouees.map(getClePartie));
     // Le niveau n'était pas enregistré avec les premières parties : il est repris dans la grille, si elle existe encore
     var niveaux = new Map([...game.grilles, ...creation.grilles].map(g => [getClePartie(g), g.niveau]));
+    var commencees = new Set(en_cours.map(r => r.cle));
     var lignes = [];
 
     parties_jouees.map(p => ({...p, niveau: p.niveau || niveaux.get(getClePartie(p))})).filter(p => statut != "restantes" && garder(p, p.finale)).forEach(function(p) {
-        var resultat = p.finale ? `${compter(p.trouves, "mot")} sur ${p.mots.length}` : compter(p.score, "point");
+        var resultat = p.finale ? `${compter(p.trouves, "mot")} sur ${p.mots.length}` : compter(p.score, "point")
+            + (p.trouves < p.mots.length ? `, ${compter(p.trouves, "mot")} sur ${p.mots.length}` : "");
         var date = new Date(p.date).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"});
         lignes.push(creerLigneGrille(p, p.finale ? `Finale : ${p.titre}` : p.titre, (!p.finale && p.niveau ? NIVEAUX_GRILLE[p.niveau] + ". " : "")
+            + (commencees.has(getClePartie(p)) ? "En cours. " : "")
             + (p.parties > 1 ? `Meilleur résultat : ${resultat}. ${p.parties} parties, la dernière le ${date}` : `${resultat}, le ${date}`)));
     });
 
@@ -286,7 +290,7 @@ function showGrilles() {
         if (statut == "jouees" || !garder(grille, finale)) {
             return;
         }
-        var etat = (finale ? "" : NIVEAUX_GRILLE[grille.niveau] + ". ") + "Pas encore jouée";
+        var etat = (finale ? "" : NIVEAUX_GRILLE[grille.niveau] + ". ") + (commencees.has(getClePartie(grille)) ? "En cours" : "Pas encore jouée");
         if (devoiles.has("grilles")) {
             lignes.push(creerLigneGrille(grille, finale ? `Finale : ${grille.titre}` : grille.titre, etat));
             return;

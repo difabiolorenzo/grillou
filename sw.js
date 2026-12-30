@@ -1,9 +1,9 @@
 /*
  * Garde le jeu dans le navigateur, pour l'installer et y jouer sans réseau.
- * À chaque changement d'un fichier du jeu, augmenter VERSION : sinon les joueurs gardent l'ancienne version.
+ * À chaque changement d'un fichier du jeu, augmenter VERSION dans src/js/version.js : sinon les joueurs gardent l'ancienne version.
  * Un fichier ajouté au jeu doit aussi être ajouté à PRECACHE.
  */
-const VERSION = 33;
+importScripts("./src/js/version.js"); // VERSION
 const PREFIXE = "grillou-v";
 const CACHE = PREFIXE + VERSION;
 
@@ -25,6 +25,7 @@ const PRECACHE = [
     "./src/font/Montserrat/style.css",
     "./src/font/Montserrat/Montserrat.woff2",
     "./src/font/Montserrat/OFL.txt",
+    "./src/js/version.js",
     "./src/js/main.js",
     "./src/js/outils.js",
     "./src/js/grille.js",
@@ -38,7 +39,11 @@ const PRECACHE = [
     "./src/js/clavier.js",
     "./src/js/bibliotheque.js",
     "./src/js/selection.js",
+    "./src/js/reprise.js",
     "./src/js/aide.js",
+    "./src/js/club/joueurs.js",
+    "./src/js/club/regles.js",
+    "./src/js/club/manches.js",
     "./src/js/club/regie.js",
     "./src/js/club/annulation.js",
     "./src/js/club/publique.js",

@@ -145,7 +145,7 @@ function showRegie() {
 
     var chrono = partie_chrono.classList.contains("actif");
     // Un bouton sans effet reste à sa place, grisé
-    regie_pause.hidden = regie_temps.hidden = reglages.sans_chrono;
+    regie_pause.hidden = regie_temps.hidden = getRegles().sans_chrono;
     regie_pause.disabled = regie_temps.disabled = !chrono;
     regie_pause.textContent = game.partie.pause ? "Reprendre" : "Pause";
 

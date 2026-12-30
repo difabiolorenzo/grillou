@@ -24,13 +24,29 @@ function getDifficulte() {
     return REGLES.difficultes[reglages.difficulte];
 }
 
+// Durées, nombre de questions et mot offert : ceux de la partie à plusieurs (club/regles.js), sinon ceux de l'écran de sélection
+function getRegles() {
+    if (game.partie_club) {
+        return {...game.partie_club.regles.valeurs, sans_chrono: false};
+    }
+    var difficulte = getDifficulte();
+    return {
+        questions: REGLES.questions,
+        temps_question: difficulte.temps_question,
+        temps_mot: difficulte.temps_mot,
+        premier_mot: reglages.premier_mot,
+        sans_chrono: reglages.sans_chrono
+    };
+}
+
 // Points qui ouvrent la finale. Une petite grille créée en demande moins : tous ses points, sans le mot offert, même le plus long
 function getObjectif(mots) {
     var longueurs = (mots || game.grille_en_cours).map(m => m.mot.length);
     return Math.min(getDifficulte().objectif, longueurs.reduce((total, n) => total + n, 0) - Math.max(...longueurs));
 }
 
-function startPartie() {
+// État d'une partie qui commence, ou qui reprend, voir reprise.js
+function creerPartie() {
     stopPartie();
     var finale = getSelectedFinale();
     game.partie = {
@@ -38,7 +54,7 @@ function startPartie() {
         finale: finale,
         score: 0,
         points_saut: 0, // points gagnés seulement si le Grand saut réussit
-        liste_saut: [], // places des mots à trouver au Grand saut, dans l'ordre de la liste
+        liste_saut: [], // places des mots à trouver au Grand saut, dans l'ordre de la liste ; en finale aussi
         questions: [], // questions déjà posées
         trouves: new Set(), // places des mots dans game.grille_en_cours
         manques: new Set(),
@@ -55,12 +71,13 @@ function startPartie() {
     document.body.classList.toggle("finale", finale != undefined);
     partie_score_nom.textContent = finale ? "Mots" : "Points";
     showScore();
-    if (finale) {
+}
+
+function startPartie() {
+    creerPartie();
+    if (game.partie.finale) {
         jouerSon("finale");
-        // La grille et son thème restent cachés jusqu'au choix des lettres
-        game_grid.classList.add("cachee");
-        showBanner("Ouvrez des lettres avant de découvrir la grille et son thème");
-        choisirLettres();
+        preparerFinale();
         return;
     }
     showBanner("Une lettre ouvre un mot, un mot rapporte des points", `Objectif : ${getObjectif()} points`);
@@ -70,7 +87,7 @@ function startPartie() {
     // La grille met 2,4 s à se construire (voir grid.css)
     plusTard(2500 * getVitesse(), function() {
         game_grid.classList.remove("construction");
-        if (!reglages.premier_mot) {
+        if (!getRegles().premier_mot) {
             poserQuestion();
             return;
         }
@@ -104,7 +121,7 @@ function plusTard(ms, action) {
 
 function startChrono(secondes) {
     stopChrono();
-    if (reglages.sans_chrono) {
+    if (getRegles().sans_chrono) {
         return;
     }
     game.partie.temps = secondes;
@@ -152,8 +169,9 @@ function setEtape(etape, texte, boutons) {
 
     var saisie = ["mot", "saut", "finale"].includes(etape);
     partie_form.hidden = !saisie;
-    partie_cases.hidden = etape != "mot" && etape != "saut";
-    partie_reponse.hidden = !partie_cases.hidden;
+    // Au Grand saut et en finale, le joueur a choisi les cases, le champ ou les deux
+    partie_cases.hidden = !saisie || (etape != "mot" && reglages.ecriture == "champ");
+    partie_reponse.hidden = !saisie || etape == "mot" || reglages.ecriture == "cases";
     preparerCases();
     showClavier();
     partie_reponse.value = "";
@@ -188,8 +206,7 @@ function setEtape(etape, texte, boutons) {
     partie_saut_points.textContent = `${compter(getPointsRestants(), "point")} en jeu`;
 
     // Le clavier suffit pour jouer
-    var cible = !partie_cases.hidden ? partie_cases
-        : saisie ? partie_reponse
+    var cible = saisie ? (ecritAuChamp() ? partie_reponse : partie_cases)
         : etape == "question" ? partie_lettres // aucune lettre choisie d'avance : Entrée ne doit rien envoyer
         : etape == "choix" ? partie_mots.querySelector("button")
         : etape == "derniere" ? partie_saut
@@ -198,6 +215,7 @@ function setEtape(etape, texte, boutons) {
         cible.focus({preventScroll: !saisie && etape != "question"});
     }
     memoriserEtape(etape, texte, boutons);
+    enregistrerEnCours();
     showRegie();
 }
 
@@ -339,7 +357,7 @@ function poserQuestion() {
 
     var lettres = getHiddenLetters();
     var questions = game.questions.filter(q => lettres.has(q.reponse) && !game.partie.questions.includes(q));
-    if (questions.length == 0 || game.partie.questions.length >= REGLES.questions) {
+    if (questions.length == 0 || game.partie.questions.length >= getRegles().questions) {
         showBanner("C'était la dernière question. Tentez-vous le Grand saut ?");
         setEtape("derniere", `Il reste ${compter(getMotsRestants().length, "mot")}, ${compter(getPointsRestants(), "point")} en jeu`,
             [["Arrêter la grille", () => finGrille()]]);
@@ -349,7 +367,13 @@ function poserQuestion() {
     var data = questions[Math.floor(Math.random() * questions.length)];
     game.question_en_cours = data;
     game.partie.questions.push(data);
+    showQuestion();
+    jouerSon("question");
+    demanderLettre(getRegles().temps_question);
+}
 
+function showQuestion() {
+    var data = game.question_en_cours;
     // *MOT* : passage souligné ; [X] : lettre réponse en couleur
     showBanner(
         data.question.replace(/\*(.+?)\*/g, "<span id=\"definition_hiding\">$1</span>"),
@@ -357,10 +381,12 @@ function poserQuestion() {
         data.reponse,
         data.explication.replace(/\[(.+?)\]/g, "<span id=\"definition_highlight\">$1</span>")
     );
-    jouerSon("question");
-    setEtape("question", `Question ${game.partie.questions.length} sur ${REGLES.questions}`,
+}
+
+function demanderLettre(temps) {
+    setEtape("question", `Question ${game.partie.questions.length} sur ${getRegles().questions}`,
         [["Passer", () => mauvaiseReponse("Question passée")]]);
-    startChrono(getDifficulte().temps_question);
+    startChrono(temps);
 }
 
 function donnerReponse(texte) {
@@ -385,10 +411,7 @@ function donnerReponse(texte) {
         } else if (etape == "saut") {
             mauvaiseReponse(`${reponse} n'est pas dans la grille`, true);
         } else {
-            partie_etape.textContent = `${reponse} n'est pas à trouver`;
-            partie_reponse.value = "";
-            secouer([partie_reponse]);
-            jouerSon("faux");
+            refuserMot(`${reponse} n'est pas à trouver`);
         }
     }
 }
@@ -416,12 +439,16 @@ function choisirMot(id) {
     if (game.partie.etape != "choix" || !getMotsPossibles().includes(id)) {
         return;
     }
+    jouerSon("choix");
+    demanderMot(id, getRegles().temps_mot);
+}
+
+function demanderMot(id, temps) {
     var data = game.grille_en_cours[id];
     showMotEnJeu(id);
-    jouerSon("choix");
     showBanner(data.definition);
     setEtape("mot", `Mot ${id+1}, ${data.mot.length} lettres`, [["Passer", () => mauvaiseReponse("Mot passé")]]);
-    startChrono(getDifficulte().temps_mot);
+    startChrono(temps);
 }
 
 function bonMot() {
@@ -453,7 +480,7 @@ function mauvaiseReponse(message, erreur) {
     game.partie.manques.add(game.mot_en_cours);
     retournerMotManque(getWordCells(game.mot_en_cours));
     // Le son du temps écoulé suffit
-    if (reglages.sans_chrono || game.partie.temps > 0) {
+    if (getRegles().sans_chrono || game.partie.temps > 0) {
         jouerSon("manque", {nombre: getWordCells(game.mot_en_cours).length, apres: erreur});
     }
     showSuite(message + ". Ce mot reste jouable plus tard");
@@ -506,6 +533,10 @@ function lancerSaut() {
     effacerLettres();
     game.partie.liste_saut = getMotsRestants();
     jouerSon("saut");
+    showSaut();
+}
+
+function showSaut() {
     showBanner("Donnez tous les mots restants, sans définition et sans erreur", `${compter(getPointsRestants(), "point")} en jeu`);
     suiteSaut();
 }
@@ -550,11 +581,18 @@ function lancerFinale() {
     startGameGrid();
 }
 
+// La grille et son thème restent cachés jusqu'au choix des lettres
+function preparerFinale() {
+    game_grid.classList.add("cachee");
+    showBanner("Ouvrez des lettres avant de découvrir la grille et son thème");
+    choisirLettres();
+}
+
 function choisirLettres() {
     var lettres = game.partie.finale.lettres;
     var reste = REGLES.lettres_finale - game.partie.lettres.length;
     if (reste == 0) {
-        setEtape("prete", reglages.sans_chrono ? "Trouvez tous les mots, sans limite de temps" : `${REGLES.temps_finale} secondes pour trouver tous les mots`, [["Découvrir la grille", decouvrirFinale, true]]);
+        setEtape("prete", getRegles().sans_chrono ? "Trouvez tous les mots, sans limite de temps" : `${REGLES.temps_finale} secondes pour trouver tous les mots`, [["Découvrir la grille", decouvrirFinale, true]]);
         return;
     }
     setEtape("lettres", `Ouvrez encore ${compter(reste, "lettre")}`, lettres.map(function(lettre, i) {
@@ -589,8 +627,20 @@ function suiteFinale(message) {
         finFinale();
         return;
     }
+    // Sur un téléphone, la liste des mots prend la place du bandeau : le thème se lit alors dans le titre
+    partie_titre.textContent = `${getTitreGrille(game.choix)} : ${game.partie.finale.titre}`;
+    if (game.partie.liste_saut.length == 0) {
+        game.partie.liste_saut = getMotsRestants();
+    }
     // Sans chrono, seul le joueur peut arrêter une finale inachevée
-    setEtape("finale", message, reglages.sans_chrono ? [["Arrêter la finale", finFinale]] : []);
+    setEtape("finale", message, getRegles().sans_chrono ? [["Arrêter la finale", finFinale]] : []);
+}
+
+// Une erreur ne coûte que le temps de la réécrire
+function refuserMot(message) {
+    partie_etape.textContent = message;
+    viderReponse();
+    jouerSon("faux");
 }
 
 function finFinale() {
@@ -606,7 +656,7 @@ function finFinale() {
     }
     showBanner(trouves == total ? "Finale gagnée !" : `${compter(trouves, "mot")} sur ${total}`);
     var message = trouves == total ? "Tous les mots sont trouvés" : "Temps écoulé";
-    if (reglages.sans_chrono) {
+    if (getRegles().sans_chrono) {
         message = trouves == total ? message : "La finale est arrêtée";
     } else if (trouves == total) {
         message += `, avec ${temps} secondes d'avance`;

@@ -1,6 +1,7 @@
 /*
  * Écran « Comment jouer » du menu principal : trois scènes animées, sur une petite grille faite avec les cases du jeu.
  * Sur un écran étroit, une scène à la fois, choisie dans #aide_choix, qui recommence toute seule. Sur un écran large, les trois côte à côte, jouées l'une après l'autre.
+ * #aide_lecture met en pause, arrête ou recommence les scènes. Arrêtées, elles le restent quand on change de scène.
  * Animations désactivées : chaque scène montre une image fixe, celle de son étape « fixe ».
  */
 var AIDE_MOTS = [
@@ -63,11 +64,17 @@ var AIDE_SCENES = [
     }
 ];
 
+var aide_etat = "lecture"; // lecture, pause ou arret
+var aide_suite = []; // étapes qui restent à jouer
 var aide_attente = null;
+var aide_depart = 0; // début de l'attente en cours
+var aide_reste = 0; // ms à attendre avant la prochaine étape
+var aide_figees = []; // animations arrêtées par la pause
 var aide_large = matchMedia("(min-width: 900px)");
 
 function openAide() {
     aide.showModal();
+    aide_etat = "lecture";
     choisirScene(0);
 }
 
@@ -95,31 +102,81 @@ function changerScene(sens) {
     }
 }
 
+// Remet les scènes au début, puis les joue, sauf si le joueur les a arrêtées
 function lancerAide() {
     clearTimeout(aide_attente);
     if (!aide.open) {
         return;
     }
+    aide_figees.forEach(animation => animation.cancel());
+    aide_figees = [];
     var scenes = getScenes();
     scenes.forEach(preparerScene);
+    aide_lecture.hidden = getVitesse() == 0;
     if (getVitesse() == 0) {
         scenes.forEach((scene, i) => AIDE_SCENES[i].etapes.slice(0, AIDE_SCENES[i].fixe).forEach(([ms, action]) => action(scene)));
         return;
     }
 
     var jouees = aide_large.matches ? [0, 1, 2] : [+aide.dataset.scene];
-    var suite = jouees.flatMap(i => [...AIDE_SCENES[i].etapes.map(([ms, action]) => [ms, () => action(scenes[i])]), [i == jouees.at(-1) ? AIDE_PAUSE : 0, () => {}]]);
-    var avancer = function(rang) {
-        if (rang == suite.length) {
+    aide_suite = jouees.flatMap(i => [...AIDE_SCENES[i].etapes.map(([ms, action]) => [ms, () => action(scenes[i])]), [i == jouees.at(-1) ? AIDE_PAUSE : 0, () => {}]]);
+    aide_reste = aide_suite[0][0];
+    if (aide_etat != "arret") {
+        aide_etat = "lecture";
+        avancerAide();
+    }
+    showAideLecture();
+}
+
+// Attend le temps qui reste, puis joue la première étape de aide_suite
+function avancerAide() {
+    aide_depart = performance.now();
+    aide_attente = setTimeout(function() {
+        aide_suite.shift()[1]();
+        if (aide_suite.length == 0) {
             lancerAide();
             return;
         }
-        aide_attente = setTimeout(function() {
-            suite[rang][1]();
-            avancer(rang + 1);
-        }, suite[rang][0]);
-    };
-    avancer(0);
+        aide_reste = aide_suite[0][0];
+        avancerAide();
+    }, aide_reste);
+}
+
+/* Commandes : pause ou lecture, arrêter, recommencer */
+
+// La pause fige aussi les cases en mouvement ; la lecture reprend au même endroit
+function changerLecture() {
+    if (aide_etat == "lecture") {
+        clearTimeout(aide_attente);
+        aide_reste = Math.max(0, aide_reste - (performance.now() - aide_depart));
+        aide_figees = aide.getAnimations({subtree: true}).filter(animation => animation.effect.target.closest(".aide_scene"));
+        aide_figees.forEach(animation => animation.pause());
+        aide_etat = "pause";
+    } else {
+        aide_figees.forEach(animation => animation.play());
+        aide_figees = [];
+        aide_etat = "lecture";
+        avancerAide();
+    }
+    showAideLecture();
+}
+
+// Retour à la première image, sans repartir
+function arreterAide() {
+    aide_etat = "arret";
+    lancerAide();
+}
+
+function recommencerAide() {
+    aide_etat = "lecture";
+    lancerAide();
+}
+
+function showAideLecture() {
+    var nom = aide_etat == "lecture" ? "Pause" : "Lecture";
+    aide_pause.dataset.etat = aide_etat;
+    aide_pause.title = nom;
+    aide_pause.setAttribute("aria-label", nom);
 }
 
 function jouerDepuisAide() {

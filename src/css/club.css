@@ -369,7 +369,7 @@
 }
 
 /* Fenêtre publique : la grille et le texte, aussi grands que possible */
-[data-vue=publique] :is(.actions_hotbar, #partie_infos, #partie_mots, #game_actions, #regie, #regie_verdict, #bouton_son, #menu_buttons, #menu_club, #clavier) {
+[data-vue=publique] :is(.actions_hotbar, #partie_infos, #partie_mots, #game_actions, #regie, #regie_verdict, #bouton_son, #menu_buttons, #menu_club, #menu_version, #clavier) {
     display: none;
 }
 

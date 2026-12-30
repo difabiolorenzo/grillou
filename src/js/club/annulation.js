@@ -110,7 +110,7 @@ function reprendreEtape(avant, annulees) {
     partie.annulees = annulees;
 
     // Le chrono attend l'opérateur, avec le temps qui restait
-    if (["question", "mot", "finale"].includes(partie.etape) && !reglages.sans_chrono) {
+    if (["question", "mot", "finale"].includes(partie.etape) && !getRegles().sans_chrono) {
         partie.temps = Math.max(avant.temps, 5);
         partie.pause = true;
         showChrono();

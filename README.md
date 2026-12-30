@@ -75,7 +75,7 @@ HTML, CSS et JavaScript, sans framework, sans dépendance et sans étape de comp
 
 Pour tester l'installation sur son ordinateur, lancer un serveur dans le dossier, par exemple `python -m http.server`, puis ouvrir `http://localhost:8000`.
 
-Après chaque changement d'un fichier du jeu, augmenter `VERSION` en haut de `sw.js`. Sans cela, les joueurs qui ont déjà ouvert le jeu gardent l'ancienne version. Un nouveau fichier doit aussi être ajouté à la liste `PRECACHE`.
+Après chaque changement d'un fichier du jeu, augmenter `VERSION` dans `src/js/version.js`. Sans cela, les joueurs qui ont déjà ouvert le jeu gardent l'ancienne version. Un nouveau fichier doit aussi être ajouté à la liste `PRECACHE`.
 
 ## Utilisation de l'IA
 

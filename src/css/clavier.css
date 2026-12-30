@@ -250,7 +250,7 @@
 
 .tactile .liste .partie_case {
     order: 1;
-    flex: 0 1 40px;
+    flex: 0 1 min(40px, (100% - 27px) / 10); /* 10 lettres au plus : un mot tient sur une ligne */
 }
 
 .tactile .liste .partie_rang:not(.actif) .partie_case {
@@ -268,7 +268,7 @@
     font-size: 1.5rem;
 }
 
-.tactile #partie_cases:not([hidden]) ~ #partie_form {
+.tactile #partie_form:has(> #partie_reponse[hidden]) {
     display: none;
 }
 

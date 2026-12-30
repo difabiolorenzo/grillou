@@ -1,4 +1,20 @@
 /* Menu principal */
+
+/* Un écran ouvert depuis le menu coupe son volet : à la fermeture, le volet repart, comme au retour d'une partie */
+:root:has(.ecran[open]) #menu_view {
+    animation: none;
+}
+
+/* Dans le coin en bas à droite, en face du mode club */
+#menu_version {
+    position: absolute;
+    right: var(--bord);
+    bottom: var(--bord);
+    margin: 0;
+    font-size: .875rem;
+    font-weight: 500;
+}
+
 #menu_title {
     display: flex;
     gap: 6px;
@@ -91,5 +107,15 @@
 
     #menu_jouer {
         min-height: 60px;
+    }
+
+    /* « Reprendre » se place à côté de « Jouer » */
+    #menu_buttons:has(#menu_reprendre:not([hidden])) {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    #menu_buttons > :not(#menu_reprendre, #menu_jouer) {
+        grid-column: 1 / -1;
     }
 }

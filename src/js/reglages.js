@@ -1,5 +1,5 @@
 /*
- * Réglages du jeu : ceux de la fenêtre Paramètres du menu principal, et ceux de la partie (difficulté, premier mot offert, chrono), qui se choisissent dans l'écran de sélection (selection.js).
+ * Réglages du jeu : ceux de la fenêtre Paramètres du menu principal, et ceux de la partie (difficulté, premier mot offert, chrono, écriture des mots), qui se choisissent dans l'écran de sélection (selection.js).
  * Les choix sont dans reglages et enregistrés dans le navigateur (localStorage) à chaque changement.
  * Les temps et l'objectif de chaque difficulté sont dans REGLES (partie.js).
  */
@@ -9,6 +9,7 @@ var reglages = {
     difficulte: 2, // 1 facile, 2 normal, 3 difficile
     premier_mot: true, // un mot est offert au début d'une grille
     sans_chrono: false, // l'interrupteur affiche l'inverse, « Chrono » ; ce nom reste, pour les choix déjà enregistrés
+    ecriture: "deux", // mots du Grand saut et de la finale : "cases" (une liste, une case par lettre), "champ" (un champ libre) ou "deux"
     sons: true,
     saut_connu: false, // le premier Grand saut a été confirmé, voir demanderSaut (partie.js)
     club: false, // fenêtre publique et régie, voir club/regie.js
@@ -31,6 +32,9 @@ function chargerReglages() {
     }
     reglages.premier_mot = donnees.premier_mot !== false;
     reglages.sans_chrono = donnees.sans_chrono === true;
+    if (["cases", "champ", "deux"].includes(donnees.ecriture)) {
+        reglages.ecriture = donnees.ecriture;
+    }
     reglages.sons = donnees.sons !== false;
     reglages.saut_connu = donnees.saut_connu === true;
     reglages.club = donnees.club === true;
