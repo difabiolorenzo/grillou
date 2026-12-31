@@ -1,4 +1,4 @@
-/* Écran de sélection, avant une partie (selection.js) */
+/* Écran de sélection, avant une partie (selection.js). Les cartes de .liste_grilles servent aussi à la préparation d'une partie à plusieurs */
 .fenetre.ecran#selection[open] {
     grid-template-rows: auto auto auto 1fr;
     align-content: stretch;
@@ -38,24 +38,24 @@
     cursor: default;
 }
 
-#selection_liste {
+.liste_grilles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
     gap: var(--espace-2);
 }
 
-#selection_liste > p {
+.liste_grilles > p {
     grid-column: 1 / -1;
 }
 
-#selection_liste label {
+.liste_grilles label {
     position: relative;
     display: grid;
     scroll-margin: 96px 0 var(--espace-2); /* hauteur de la barre du haut */
 }
 
 /* Le vrai bouton radio couvre la carte, invisible, comme dans .segments */
-#selection_liste input {
+.liste_grilles input {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -80,7 +80,7 @@
     border-color: var(--bandeau-cadre);
 }
 
-#selection_liste input:hover + .carte {
+.liste_grilles input:hover + .carte {
     border-color: var(--bandeau-cadre);
 }
 
@@ -137,17 +137,17 @@
     color: var(--texte-clair);
 }
 
-#selection_liste input:checked + .carte {
+.liste_grilles input:checked + .carte {
     border-color: var(--case-gagnee-haut);
     color: var(--encre);
     background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas)) padding-box;
 }
 
-#selection_liste input:checked + .carte small {
+.liste_grilles input:checked + .carte small {
     color: var(--encre);
 }
 
-#selection_liste input:focus-visible + .carte {
+.liste_grilles input:focus-visible + .carte {
     outline: 3px solid var(--encre);
     box-shadow: 0 0 0 6px var(--texte-clair);
 }

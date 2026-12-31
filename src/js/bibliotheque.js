@@ -317,12 +317,21 @@ function creerLigneGrille(grille, titre, etat) {
     var resume = document.createElement("summary");
     resume.append(nom);
 
+    ligne.append(resume, creerDessinGrille(grille, true), creerListeMots(grille));
+    return ligne;
+}
+
+// Sans les réponses, les cases restent jaunes et vides
+function creerDessinGrille(grille, reponses) {
     var dessin = creerElement("div", "", "biblio_dessin");
     dessin.setAttribute("aria-hidden", "true"); // la liste des mots dit la même chose
     dessin.append(...occuper(grille.mots).map(c => c.numero != null
         ? creerElement("span", c.numero + 1, "cell_number " + grille.mots[c.numero].orientation)
-        : creerElement("span", c.lettre, c.lettre ? "cell_white" : "")));
+        : creerElement("span", reponses ? c.lettre : "", !c.lettre ? "" : reponses ? "cell_white" : "cell_yellow")));
+    return dessin;
+}
 
+function creerListeMots(grille) {
     var liste = creerElement("ol", "", "biblio_mots");
     liste.append(...grille.mots.map(function(m) {
         var element = document.createElement("li");
@@ -332,6 +341,5 @@ function creerLigneGrille(grille, titre, etat) {
         }
         return element;
     }));
-    ligne.append(resume, dessin, liste);
-    return ligne;
+    return liste;
 }

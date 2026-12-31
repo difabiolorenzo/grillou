@@ -20,14 +20,18 @@ function nettoyerNom(nom) {
     return nom.trim().replace(/\s+/g, " ").slice(0, NOM_MAX).trim();
 }
 
+// Sans tenir compte des majuscules ni des accents
+function estMemeNom(a, b) {
+    return a.localeCompare(b, "fr", {sensitivity: "base"}) == 0;
+}
+
 // Raison de refuser un nom, ou "". place : joueur renommé, qui ne se compare pas à lui-même
 function verifierNom(nom, noms, place) {
     var propre = nettoyerNom(nom);
-    var identiques = (a, b) => a.localeCompare(b, "fr", {sensitivity: "base"}) == 0;
     if (!propre) {
         return "Écrivez un nom.";
     }
-    if (noms.some((autre, i) => i != place && identiques(autre, propre))) {
+    if (noms.some((autre, i) => i != place && estMemeNom(autre, propre))) {
         return `${propre} joue déjà.`;
     }
     if (place == undefined && noms.length >= JOUEURS_MAX) {

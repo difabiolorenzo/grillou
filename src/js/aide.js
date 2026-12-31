@@ -181,7 +181,7 @@ function showAideLecture() {
 
 function jouerDepuisAide() {
     aide.close();
-    openSelection();
+    openJouer();
 }
 
 /* Dessin d'une scène */

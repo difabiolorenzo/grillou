@@ -44,11 +44,12 @@ async function installerHorsLigne() {
     }
 }
 
-// grille : grille à jouer, au format de game.choix, facultative ; reprendre : continuer la partie commencée sur cette grille, voir reprise.js
-function switchMode(mode, grille, reprendre) {
+// grille : grille à jouer, au format de game.choix, facultative ; reprendre : continuer la partie commencée sur cette grille, voir reprise.js ; partie_club : partie à plusieurs, voir club/preparation.js
+function switchMode(mode, grille, reprendre, partie_club) {
     enregistrerEnCours(); // la partie quittée pourra être reprise
     stopPartie();
     game.mode = mode;
+    game.partie_club = partie_club || null; // sinon, une grille jouée seul suivrait ses règles
 
     if (mode == "menu") {
         showMenu();

@@ -1,0 +1,848 @@
+/* Préparation d'une partie à plusieurs, en mode club (club/preparation.js) */
+
+/* La barre haute et le bas de l'écran restent en place : seul le contenu de l'étape défile */
+.fenetre.ecran#preparation[open] {
+    grid-template: "etapes etapes" auto "contenu contenu" minmax(0, 1fr) "etat bas" auto "actions actions" auto / minmax(0, 1fr) auto;
+    place-content: stretch;
+    gap: 12px;
+    padding-bottom: var(--bord);
+    overflow: hidden;
+}
+
+/* Le décor sans sa ligne d'horizon, trop claire pour les textes posés dessus */
+.fenetre.ecran:is(#preparation, #preparation_grille) {
+    background:
+        linear-gradient(112deg, transparent 57%, var(--faisceau) 57.1% 66%, transparent 66.1% 69%, var(--faisceau) 69.1% 71%, transparent 71.1%),
+        linear-gradient(180deg, var(--fond-haut), var(--fond-milieu) 60%, var(--fond-profond));
+}
+
+:is(#preparation, #preparation_grille) [hidden] {
+    display: none !important; /* passe devant les dispositions de chaque bloc */
+}
+
+#preparation h2, #preparation h3 {
+    margin: 0;
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+#preparation h2 {
+    font-size: 1.5rem;
+}
+
+#preparation h3 {
+    font-size: 1.25rem;
+}
+
+#preparation p, #preparation_grille p {
+    font-size: 1.0625rem;
+}
+
+#preparation input[type=text] {
+    text-transform: none;
+}
+
+/* Barre haute */
+#preparation_etapes {
+    grid-area: etapes;
+    display: flex;
+    gap: var(--espace-1);
+    margin-left: 56px;
+    padding: var(--espace-1);
+    border-radius: 14px;
+    background: var(--fond-profond);
+}
+
+:root[data-contraste=eleve] #preparation_etapes {
+    box-shadow: 0 0 0 2px var(--texte-clair);
+}
+
+#preparation_etapes button {
+    flex: 0 0 44px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rayon-bandeau);
+    font: 700 1.0625rem/1.2 var(--police);
+    white-space: nowrap;
+    color: var(--bandeau-bas);
+    background: none;
+    cursor: pointer;
+}
+
+#preparation_etapes b {
+    min-width: 16px;
+}
+
+#preparation_etapes [aria-current] {
+    flex: 1;
+    color: var(--encre);
+    background: var(--texte-clair);
+}
+
+#preparation_etapes button:not([aria-current]) span {
+    display: none;
+}
+
+:is(#preparation_etapes button, .preparation_retirer):focus-visible {
+    outline: 3px solid var(--case-gagnee-haut);
+    outline-offset: 2px;
+}
+
+#preparation_etat {
+    grid-area: etat;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    line-height: 1.25;
+}
+
+.fenetre #preparation_etat {
+    font-size: 1rem;
+}
+
+#preparation_actions {
+    grid-area: actions;
+    display: flex;
+    gap: var(--espace-2);
+}
+
+#preparation_actions .grillou-btn {
+    flex: 1 1 auto;
+    padding-inline: 10px;
+}
+
+#preparation_lancer:not(.principal) {
+    border: 2px solid var(--texte-clair);
+    color: var(--texte-clair);
+    background: var(--fond-profond);
+}
+
+#preparation_lancer:not(.principal) span {
+    display: none;
+}
+
+#preparation_reinitialiser {
+    grid-area: bas;
+    min-height: 44px;
+}
+
+/* Contenu */
+#preparation_contenu {
+    grid-area: contenu;
+    margin: -6px; /* la marge laisse voir le contour du bouton qui a le focus */
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#preparation_contenu > section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.preparation_tete {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.preparation_tete .segments {
+    flex: 1 1 280px;
+    max-width: 480px;
+    margin: 0;
+}
+
+#preparation_compte {
+    font-weight: 700;
+}
+
+/* 1. Partie : le champ et les badges des joueurs sur une ligne, si elle est assez large */
+#preparation_noms {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px 16px;
+}
+
+#preparation .segments span {
+    text-align: center;
+}
+
+#preparation_ajout {
+    flex: 0 1 246px;
+    display: flex;
+    gap: var(--espace-2);
+}
+
+#preparation #preparation_nom {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.0625rem;
+}
+
+#preparation_ajouter {
+    flex: none;
+    width: 48px;
+    padding: 0;
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+:is(#preparation_erreur, #preparation_regles_erreur, #preparation_bloquee, #preparation_limite):empty {
+    display: none;
+}
+
+#preparation :is(#preparation_erreur, #preparation_regles_erreur, #preparation_bloquee) {
+    justify-self: start;
+    align-self: flex-start;
+    padding: 6px 12px;
+    border-radius: var(--rayon-bandeau);
+    font-weight: 700;
+    color: var(--texte-clair);
+    background: var(--buzz);
+}
+
+#preparation_joueurs, #preparation_manches {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#preparation_joueurs {
+    flex: 1 1 320px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-2);
+}
+
+.preparation_joueur {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding-left: 12px;
+    border: 2px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-bandeau);
+    font-size: 1.0625rem;
+    background: var(--fond-profond);
+}
+
+.preparation_joueur:focus-within {
+    border-color: var(--texte-clair);
+}
+
+.preparation_joueur b {
+    font-weight: 800;
+    color: var(--case-gagnee-haut);
+}
+
+#preparation .preparation_joueur input {
+    field-sizing: content;
+    width: auto;
+    min-width: 2ch;
+    min-height: 34px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 6px;
+    font-size: inherit;
+    color: inherit;
+    background: none;
+}
+
+#preparation .preparation_joueur input:focus {
+    outline: 0;
+    box-shadow: none;
+    color: var(--encre);
+    background: var(--bandeau-haut);
+}
+
+.preparation_retirer {
+    flex: none;
+    display: grid;
+    place-content: center;
+    width: 36px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    color: inherit;
+    background: none;
+    cursor: pointer;
+}
+
+.preparation_retirer svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+
+:root[data-contraste=eleve] :is(.manche, .modele) {
+    border-color: var(--texte-clair);
+}
+
+/* Déroulement : une carte par manche, puis la finale */
+#preparation_manches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+}
+
+.manche {
+    position: relative;
+    flex: 1 1 230px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    max-width: 420px;
+    padding: 8px 12px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    text-align: center;
+    background: var(--fond-profond) padding-box;
+}
+
+.manche.finale {
+    background-color: var(--finale-fond);
+}
+
+.manche h3 + p {
+    margin-top: -7px;
+}
+
+/* Flèche vers la manche suivante */
+.manche:not(.finale)::after {
+    content: "";
+    position: absolute;
+    top: 67px;
+    right: -27px;
+    width: 18px;
+    height: 18px;
+    background: var(--texte-clair);
+    clip-path: polygon(0 42%, 60% 42%, 38% 14%, 50% 4%, 100% 50%, 50% 96%, 38% 86%, 60% 58%, 0 58%);
+}
+
+.pions {
+    display: flex;
+    gap: var(--espace-1);
+}
+
+.pions i {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-case);
+}
+
+.pions .continue {
+    border-color: transparent;
+    background: var(--case-gagnee-haut) border-box;
+}
+
+.finale .pions .continue {
+    background: var(--finale-case) border-box;
+}
+
+.compteur {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+
+.compteur .grillou-btn {
+    flex: none;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.compteur b {
+    min-width: 48px;
+    font-size: 1.0625rem;
+    font-weight: 800;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.manche .compteur b {
+    min-width: 116px;
+}
+
+#preparation .manche_suite {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 700;
+}
+
+.manche .interrupteur {
+    min-height: 44px;
+}
+
+.manche_grille {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: auto;
+    padding: 3px 12px 3px 3px;
+    text-align: left;
+}
+
+.manche_grille > :last-child {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.manche_grille::after {
+    content: "";
+    width: 10px;
+    height: 16px;
+    background: currentColor;
+    clip-path: polygon(15% 0, 100% 50%, 15% 100%, 0 88%, 62% 50%, 0 12%);
+}
+
+.preparation_pied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.preparation_pied p {
+    flex: 1 1 280px;
+    font-weight: 700;
+}
+
+.preparation_pied small {
+    display: block;
+    font-size: .9375rem;
+    font-weight: 500;
+}
+
+/* 2. Règles */
+#preparation_modeles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-2);
+    margin-top: 12px;
+}
+
+.modele {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--texte-clair) 9%, var(--reponse-fond)) padding-box;
+}
+
+.modele label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    cursor: pointer;
+}
+
+.modele input {
+    appearance: none;
+    flex: none;
+    display: grid;
+    place-content: center;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    color: inherit;
+    cursor: pointer;
+}
+
+.modele input:checked::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.modele:has(:checked) {
+    color: var(--encre);
+    background: linear-gradient(var(--bandeau-haut), var(--bandeau-bas)) padding-box;
+}
+
+.modele:has(:checked) .effacer.effacer {
+    color: var(--buzz);
+    background: none;
+}
+
+.modele_texte > * {
+    display: block;
+}
+
+.modele b {
+    font-size: 1.125rem;
+    font-weight: 800;
+}
+
+.modele em {
+    font-size: .9375rem;
+    font-weight: 700;
+    font-style: normal;
+    color: var(--case-gagnee-haut);
+}
+
+.modele small {
+    display: none;
+    font-size: 1rem;
+    line-height: 1.3;
+}
+
+#preparation_regles .bloc {
+    gap: 12px;
+    padding: 12px 16px;
+}
+
+#preparation_regles .preparation_tete b {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--texte-clair);
+}
+
+#preparation_nommer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#preparation_nommer input {
+    flex: 1 1 200px;
+    width: auto;
+    font-size: 1.0625rem;
+}
+
+#preparation_reglages {
+    display: grid;
+    gap: 14px 28px;
+}
+
+.reglages_groupe h3 {
+    margin-bottom: 6px;
+}
+
+#preparation .reglages_groupe h3 {
+    font-size: 1.125rem;
+}
+
+.reglages_groupe .interrupteur {
+    min-height: 54px;
+    border-top: 1px solid var(--bandeau-cadre);
+}
+
+div.interrupteur {
+    cursor: default;
+}
+
+.interrupteur:has(input:disabled) {
+    opacity: .5;
+}
+
+/* Réglage qui ne suit plus son modèle */
+.change :is(small, .compteur b) {
+    font-weight: 700;
+    color: var(--case-gagnee-haut);
+}
+
+/* Choisir une grille */
+.fenetre.ecran#preparation_grille[open] {
+    grid-template: "tete" auto "liste" auto "apercu" auto "mots" auto "pied" auto / minmax(0, 1fr);
+    place-content: start stretch;
+    gap: 12px;
+    padding-bottom: 0;
+}
+
+#preparation_grille_tete {
+    grid-area: tete;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+}
+
+#preparation_grille #preparation_grille_titre {
+    flex: 1 1 200px;
+    padding: 0;
+    font-size: 1.375rem;
+    line-height: 1.2;
+    text-align: left;
+}
+
+#preparation_grille_liste {
+    grid-area: liste;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 10px;
+}
+
+#preparation_grille_liste .segments {
+    margin: 0;
+}
+
+#preparation_grilles {
+    align-content: start;
+    max-height: 176px;
+    margin: -6px;
+    padding: 6px;
+    overflow-y: auto;
+}
+
+#preparation_grilles label {
+    scroll-margin: 6px;
+}
+
+#preparation_apercu {
+    grid-area: apercu;
+    display: grid;
+    place-content: center;
+    padding: 12px;
+    border: 2px solid var(--bandeau-cadre);
+    border-radius: var(--rayon-carte);
+    background: color-mix(in srgb, var(--fond-profond) 62%, transparent);
+}
+
+#preparation_apercu .biblio_dessin {
+    --case: clamp(20px, min((100vw - 70px) / 10, (100dvh - 240px) / 10), 44px);
+    margin: 0;
+}
+
+#preparation_mots {
+    grid-area: mots;
+    overflow-y: auto;
+}
+
+#preparation_mots .biblio_mots {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+#preparation_mots .longueurs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#preparation_mots li {
+    padding: 0;
+    font-size: .9375rem;
+    line-height: 1.2;
+    background: none;
+}
+
+#preparation_grille_pied {
+    grid-area: pied;
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 8px 12px;
+    border-radius: var(--rayon-carte) var(--rayon-carte) 0 0;
+    background: var(--reponse-fond);
+}
+
+:root[data-contraste=eleve] #preparation_grille_pied {
+    border: 2px solid var(--texte-clair);
+}
+
+#preparation_grille_pied p {
+    flex: 1 1 220px;
+    line-height: 1.25;
+}
+
+#preparation_grille_pied :is(b, span) {
+    display: block;
+}
+
+#preparation_grille_pied span {
+    font-size: .9375rem;
+}
+
+#preparation_grille_pied .grillou-btn {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+    font-size: .9375rem;
+}
+
+/* 3. Écran public */
+#preparation_public .bloc p {
+    font-size: 1.0625rem;
+}
+
+/* Deux colonnes */
+@media (min-width: 900px) {
+    #preparation_public {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    #preparation_public[hidden] {
+        display: none !important;
+    }
+
+    #preparation_public h2 {
+        grid-column: 1 / -1;
+    }
+
+    #preparation_regles:not([hidden]) {
+        display: grid;
+        grid-template-columns: minmax(280px, 430px) minmax(0, 1fr);
+        align-items: start;
+        gap: 16px;
+    }
+
+    #preparation_modeles {
+        flex-direction: column;
+        flex-wrap: nowrap;
+    }
+
+    .modele {
+        min-height: 92px;
+    }
+
+    .modele small {
+        display: block;
+    }
+
+    .fenetre.ecran#preparation_grille[open] {
+        grid-template: "tete tete tete" auto "liste apercu mots" minmax(0, 1fr) "pied pied pied" auto / 290px auto minmax(0, 1fr);
+        place-content: stretch;
+        overflow: hidden;
+    }
+
+    #preparation_grilles {
+        grid-template-columns: minmax(0, 1fr);
+        max-height: none;
+    }
+
+    #preparation_apercu {
+        align-self: start;
+        min-width: 340px;
+    }
+
+    #preparation_apercu .biblio_dessin {
+        --case: clamp(20px, min((100vw - 760px) / 10, (100dvh - 230px) / 10), 56px);
+    }
+
+    #preparation_mots {
+        max-height: 100%;
+        align-self: start;
+    }
+
+    #preparation_grille_pied {
+        margin-bottom: var(--bord);
+        border-radius: var(--rayon-carte);
+    }
+
+    #preparation_grille_pied .grillou-btn {
+        flex: none;
+        padding-inline: 14px;
+        font-size: 1.0625rem;
+    }
+}
+
+/* Grande fenêtre : toute la barre en haut, les étapes au centre */
+@media (min-width: 1100px) {
+    .fenetre.ecran#preparation[open] {
+        grid-template: "etat etapes actions" auto "contenu contenu contenu" minmax(0, 1fr) "bas bas bas" auto / 1fr auto 1fr;
+    }
+
+    #preparation_etapes {
+        margin: 0;
+    }
+
+    #preparation_etapes button, #preparation_etapes [aria-current] {
+        flex: none;
+        padding: 0 16px;
+    }
+
+    #preparation_etapes button:not([aria-current]) span {
+        display: inline;
+    }
+
+    #preparation_etat {
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        padding-left: 60px;
+    }
+
+    #preparation_actions {
+        justify-content: flex-end;
+        align-items: center;
+    }
+
+    #preparation_actions .grillou-btn {
+        flex: none;
+        padding-inline: 20px;
+    }
+
+    #preparation_suivant {
+        min-width: 140px;
+    }
+
+    #preparation_precedent {
+        display: none;
+    }
+
+    #preparation_lancer:not(.principal) {
+        padding-inline: 10px;
+        border-color: transparent;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        background: none;
+    }
+
+    #preparation_lancer:not(.principal) span {
+        display: inline;
+    }
+
+    #preparation_reinitialiser {
+        justify-self: end;
+        min-height: 36px;
+    }
+}
+
+@media (min-width: 1200px) {
+    #preparation_reglages {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    /* Grand saut : ses deux réglages côte à côte, sous un seul titre */
+    .reglages_groupe:last-child {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: subgrid;
+    }
+
+    .reglages_groupe:last-child h3 {
+        grid-column: 1 / -1;
+    }
+}

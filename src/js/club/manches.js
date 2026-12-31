@@ -2,14 +2,14 @@
  * Partie à plusieurs, en mode club : une suite de manches, une grille chacune, puis une finale facultative.
  * Avec élimination (« Les meilleurs ») : les derniers s'arrêtent après chaque manche, et les points repartent de zéro. Sans élimination (« Tout le monde ») : personne ne s'arrête et les points s'ajoutent.
  *
- * Le brouillon (memoire_club.brouillon) est la partie qu'on prépare : {noms, elimination, manches, finale, regles}. lancerPartieClub en fait game.partie_club, la partie qu'on joue.
+ * Le brouillon (memoire_club.brouillon) est la partie qu'on prépare (preparation.js) : {noms, elimination, manches, finale, grille_finale, regles, affichage}. affichage : ce que montre la fenêtre publique. lancerPartieClub en fait game.partie_club, la partie qu'on joue.
  * Une manche : {grille, continuent}. grille est au format de game.choix, ou vide pour une grille au hasard.
  */
 var CLE_CLUB = "grillou_club";
 var MANCHES_MAX = 7;
-var NOMS_GARDES = 24; // noms déjà venus
 
-var memoire_club = null; // {brouillon, regles, noms}, voir chargerClub
+var memoire_club = null; // {brouillon, regles}, voir chargerClub
+var club_refuse = false; // le navigateur refuse d'enregistrer
 
 /* Manches */
 
@@ -30,7 +30,7 @@ function getManchesMax(brouillon) {
 }
 
 function creerBrouillon() {
-    var brouillon = {noms: [], elimination: true, manches: [], finale: true, regles: creerRegles("grillou")};
+    var brouillon = {noms: [], elimination: true, manches: [], finale: true, grille_finale: "", regles: creerRegles("grillou"), affichage: {points: true, classement: true}};
     changerNombreManches(brouillon, 3);
     return brouillon;
 }
@@ -78,8 +78,8 @@ function verifierBrouillon(brouillon) {
 
 /* Partie en cours */
 
-// choix : grilles que le hasard peut donner, les plus utiles d'abord. Aucune ne revient deux fois tant qu'il en reste
-function lancerPartieClub(brouillon, choix) {
+// choix, finales : grilles que le hasard peut donner, les plus utiles d'abord. Aucune ne revient deux fois tant qu'il en reste
+function lancerPartieClub(brouillon, choix, finales) {
     var prises = brouillon.manches.map(m => m.grille).filter(grille => grille);
     var manches = brouillon.manches.map(function(manche) {
         var grille = manche.grille;
@@ -95,7 +95,9 @@ function lancerPartieClub(brouillon, choix) {
         manches: manches,
         manche: 0, // place dans manches
         finale: brouillon.finale,
+        grille_finale: brouillon.grille_finale || finales[0],
         regles: lireRegles(brouillon.regles), // une copie : le brouillon peut changer pendant la partie
+        affichage: {...brouillon.affichage},
         fini: false // toutes les manches sont jouées
     };
 }
@@ -145,23 +147,23 @@ function chargerClub() {
     }
     memoire_club = {
         brouillon: lireBrouillon(donnees.brouillon),
-        regles: Array.isArray(donnees.regles) ? donnees.regles.map(lireRegles).filter(r => r.nom) : [],
-        noms: lireNoms(donnees.noms, NOMS_GARDES)
+        regles: Array.isArray(donnees.regles) ? donnees.regles.map(lireRegles).filter(r => r.nom) : []
     };
 }
 
 function enregistrerClub() {
     try {
         localStorage.setItem(CLE_CLUB, JSON.stringify(memoire_club));
+        club_refuse = false;
     } catch (erreur) {
-        // La partie se prépare quand même, jusqu'à la fermeture du jeu
+        club_refuse = true; // la partie se prépare quand même, jusqu'à la fermeture du jeu
     }
 }
 
-function lireNoms(donnees, maximum) {
+function lireNoms(donnees) {
     var noms = [];
     (Array.isArray(donnees) ? donnees : []).forEach(function(nom) {
-        if (typeof nom == "string" && noms.length < maximum && !noms.includes(nettoyerNom(nom)) && nettoyerNom(nom)) {
+        if (typeof nom == "string" && noms.length < JOUEURS_MAX && !noms.includes(nettoyerNom(nom)) && nettoyerNom(nom)) {
             noms.push(nettoyerNom(nom));
         }
     });
@@ -173,10 +175,12 @@ function lireBrouillon(donnees) {
     if (!donnees || typeof donnees != "object") {
         return brouillon;
     }
-    brouillon.noms = lireNoms(donnees.noms, JOUEURS_MAX);
+    brouillon.noms = lireNoms(donnees.noms);
     brouillon.elimination = donnees.elimination !== false;
     brouillon.finale = donnees.finale !== false;
+    brouillon.grille_finale = typeof donnees.grille_finale == "string" ? donnees.grille_finale : "";
     brouillon.regles = lireRegles(donnees.regles);
+    Object.keys(brouillon.affichage).forEach(nom => brouillon.affichage[nom] = donnees.affichage?.[nom] !== false);
     var manches = Array.isArray(donnees.manches) ? donnees.manches : [];
     changerNombreManches(brouillon, manches.length || 3);
     brouillon.manches.forEach(function(manche, i) {
@@ -186,12 +190,6 @@ function lireBrouillon(donnees) {
         }
     });
     return brouillon;
-}
-
-// Les noms de la partie passent devant les autres noms déjà venus
-function retenirNoms(noms) {
-    memoire_club.noms = lireNoms([...noms, ...memoire_club.noms], NOMS_GARDES);
-    enregistrerClub();
 }
 
 // Un nom déjà pris remplace les règles de ce nom

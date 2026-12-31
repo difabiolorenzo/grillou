@@ -34,8 +34,12 @@ function memoriserEtape(etape, texte, boutons) {
             questions: [...partie.questions],
             trouves: new Set(partie.trouves),
             manques: new Set(partie.manques),
-            lettres: [...partie.lettres]
+            lettres: [...partie.lettres],
+            main: partie.main,
+            tour: partie.tour,
+            temps_question: partie.temps_question
         },
+        joueurs: game.partie_club?.joueurs.map(joueur => ({...joueur})), // points et erreurs
         question: game.question_en_cours,
         mot: game.mot_en_cours,
         grille: grille,
@@ -74,7 +78,7 @@ function refaireEtape() {
 // Ctrl+Z et Ctrl+Y, tant que la régie est affichée
 function raccourciRegie(event) {
     var raccourci = getRaccourciAnnulation(event);
-    if (!raccourci || regie.hidden || game.mode != "game" || saut_confirmation.open || selection.open) {
+    if (!raccourci || regie.hidden || game.mode != "game" || saut_confirmation.open || selection.open || preparation.open || correction.open) {
         return;
     }
     event.preventDefault();
@@ -89,6 +93,7 @@ function reprendreEtape(avant, annulees) {
     couperSons();
 
     Object.assign(partie, avant.partie);
+    avant.joueurs?.forEach((joueur, i) => Object.assign(game.partie_club.joueurs[i], joueur));
     game.question_en_cours = avant.question;
     game.mot_en_cours = avant.mot;
     // Les cases sont reprises une à une : une nouvelle grille rejouerait ses animations
@@ -110,7 +115,7 @@ function reprendreEtape(avant, annulees) {
     partie.annulees = annulees;
 
     // Le chrono attend l'opérateur, avec le temps qui restait
-    if (["question", "mot", "finale"].includes(partie.etape) && !getRegles().sans_chrono) {
+    if (["question", "reponse", "mot", "finale"].includes(partie.etape) && !getRegles().sans_chrono) {
         partie.temps = Math.max(avant.temps, 5);
         partie.pause = true;
         showChrono();

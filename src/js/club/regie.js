@@ -1,7 +1,7 @@
 /*
  * Mode club : régie, pour animer une partie devant un public. L'interrupteur du menu principal l'active ; sans lui, rien de tout cela n'apparaît.
  * La fenêtre publique est le même jeu, voir publique.js : elle ne montre que la grille et le texte du bandeau (question, sa réponse une fois jugée, ou définition).
- * L'opérateur garde le jeu dans sa fenêtre. Tant que la fenêtre publique est ouverte, il y voit en plus #regie_verdict, sous la question (la réponse, bonne ou mauvaise), et #regie (temps, annulation, grille grisée). Les lettres, les cases et le champ de réponse sont cachés : c'est lui qui juge.
+ * L'opérateur garde le jeu dans sa fenêtre. Tant que la fenêtre publique est ouverte, et pendant toute une partie à plusieurs, il y voit en plus #regie_verdict, sous la question (la réponse, bonne ou mauvaise), et #regie (temps, annulation, grille grisée). Les lettres, les cases et le champ de réponse sont cachés : c'est lui qui juge.
  * Les deux fenêtres se parlent par postMessage, qui marche aussi sans serveur. Seuls le contenu affiché de la grille et ce texte sont envoyés ; la réponse d'une question, seulement une fois la lettre jugée.
  */
 var fenetre_publique = null;
@@ -37,6 +37,7 @@ function initRegie() {
 
     showRegie();
     document.addEventListener("keydown", raccourciRegie);
+    document.addEventListener("keydown", raccourciJoueur);
 
     // Tout changement de la grille ou de l'affichage part aussitôt
     var observateur = new MutationObserver(envoyerGrille);
@@ -62,15 +63,16 @@ function fermerPublic() {
 }
 
 function ouvrirPublic() {
-    if (fenetre_publique && !fenetre_publique.closed) {
+    var ouvrir = !fenetre_publique || fenetre_publique.closed;
+    if (!ouvrir) {
         fermerPublic();
     } else {
         fenetre_publique = window.open(location.href.split(/[?#]/)[0] + "?vue=publique", "grillou_public", "popup,width=1280,height=720");
-        if (!fenetre_publique) {
-            partie_etape.textContent = "Fenêtre bloquée : autorisez les pop-ups pour ce jeu";
-        }
     }
     showRegie();
+    if (ouvrir && !fenetre_publique) {
+        partie_etape.textContent = preparation_bloquee.textContent = "Fenêtre bloquée : autorisez les pop-ups pour ce jeu";
+    }
 }
 
 // Texte du bandeau, morceau par morceau : un passage souligné est le seul élément qu'il peut contenir
@@ -96,7 +98,7 @@ function envoyerGrille(changements) {
         // Cachée, la réponse n'est pas envoyée
         message.reponse = definition_reponse.className == "displayed" ? {lettre: definition_lettre.textContent, explication: getMorceaux(definition_explication)} : null;
         message.propos = definition_propos.textContent;
-        message.lettre = game.partie.etape == "question" || message.reponse != null; // le texte garde sa taille quand la réponse arrive
+        message.lettre = ["question", "reponse"].includes(game.partie.etape) || message.reponse != null; // le texte garde sa taille quand la réponse arrive
         message.grisee = game_view.dataset.grisee == "true";
         var cases = [...game_grid.querySelectorAll("td > div")];
         message.classe = game_grid.className;
@@ -123,25 +125,36 @@ function showRegie() {
     bouton_public.hidden = !reglages.club;
     bouton_public.setAttribute("aria-pressed", ouverte);
     bouton_public.textContent = ouverte ? "Fermer la fenêtre publique" : "Fenêtre publique";
-    regie.hidden = !ouverte;
+    preparation_ouvrir.textContent = ouverte ? "Fermer la fenêtre publique" : "Ouvrir la fenêtre publique";
+    preparation_bloquee.textContent = "";
+    var affichee = ouverte || game.partie_club != null; // à plusieurs, l'opérateur mène toujours la partie
+    regie.hidden = !affichee;
     regie_verdict.hidden = true;
     partie_boutons.hidden = false;
-    document.body.classList.toggle("en_regie", ouverte);
+    document.body.classList.toggle("en_regie", affichee);
     regie_griser.checked = reglages.griser;
-    game_view.dataset.grisee = reglages.griser && game.partie?.etape == "question";
-    if (!ouverte || !game.partie) {
+    game_view.dataset.grisee = reglages.griser && ["question", "reponse"].includes(game.partie?.etape);
+    if (!game.partie) {
+        return;
+    }
+    showJoueursRegie();
+    if (!affichee) {
         return;
     }
 
     var etape = game.partie.etape;
-    var reponse = etape == "question" ? game.question_en_cours.reponse
+    var lettre = etape == "question" || etape == "reponse";
+    var attente = estAPlusieurs() && etape == "question"; // personne n'a encore la main : rien à juger
+    var reponse = lettre ? game.question_en_cours.reponse
         : etape == "mot" ? game.grille_en_cours[game.mot_en_cours].mot
         : "";
     regie_reponse.hidden = !reponse;
     regie_reponse.lastElementChild.textContent = reponse;
-    regie_bon.hidden = !reponse;
-    regie_faux.hidden = !reponse && etape != "saut";
-    partie_boutons.hidden = reponse != "" || etape == "saut"; // « Passer » et « Abandonner » : « Mauvaise réponse » suffit
+    regie_bon.hidden = !reponse || attente;
+    regie_faux.hidden = (!reponse && etape != "saut") || attente;
+    regie_correction.hidden = !estAPlusieurs();
+    regie_correction.disabled = etape == "attente";
+    partie_boutons.hidden = (reponse != "" && !(estAPlusieurs() && lettre)) || etape == "saut"; // « Passer » et « Abandonner » : « Mauvaise réponse » suffit
 
     var chrono = partie_chrono.classList.contains("actif");
     // Un bouton sans effet reste à sa place, grisé
@@ -168,7 +181,7 @@ function showRegie() {
 }
 
 function validerRegie() {
-    game.partie.etape == "question" ? bonneLettre() : bonMot();
+    game.partie.etape == "mot" ? bonMot() : bonneLettre();
 }
 
 function changerPause() {

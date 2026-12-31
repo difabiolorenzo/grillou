@@ -13,7 +13,7 @@ const lire = fichier => fs.readFileSync(path.join(RACINE, fichier), "utf8");
 
 // Les fichiers du jeu sont des scripts à portée globale : ils sont chargés ensemble, comme dans la page
 const jeu = vm.createContext({game: {}, addEventListener() {}});
-["outils", "placement", "mes_grilles", "creation", "partie", "club/joueurs", "club/regles", "club/manches", "data/questions", "data/mots", "data/grilles", "data/finales"]
+["outils", "placement", "mes_grilles", "creation", "partie", "club/joueurs", "club/regles", "club/manches", "club/grille_club", "data/questions", "data/mots", "data/grilles", "data/finales"]
     .forEach(nom => vm.runInContext(lire(`src/js/${nom}.js`), jeu, {filename: nom + ".js"}));
 const {questions, mots, grilles, finales} = jeu.game;
 
@@ -136,10 +136,11 @@ test("manches : chacune perd au moins un joueur, jusqu'au gagnant", function() {
 });
 
 test("qualification : les meilleurs continuent et repartent de zéro", function() {
-    jeu.lancerPartieClub(creerBrouillon("Inès", "Camille", "Noé"), ["1", "2", "3"]);
+    jeu.lancerPartieClub(creerBrouillon("Inès", "Camille", "Noé"), ["1", "2", "3"], ["finale_4"]);
     const partie = jeu.game.partie_club;
     const [ines, camille, noe] = partie.joueurs;
     assert.equal(partie.manches.map(m => m.grille).join(" "), "1 2");
+    assert.equal(partie.grille_finale, "finale_4");
     [[noe, 12], [ines, 20], [camille, 12]].forEach(([joueur, score]) => jeu.changerScore(partie.joueurs, joueur, score));
     assert.equal(noms(jeu.getQualifies(partie)), "Inès Noé"); // égalité : Noé y était avant Camille
     jeu.terminerManche(partie);
@@ -156,7 +157,7 @@ test("tout le monde continue : les points s'ajoutent, et l'opérateur peut chang
     const brouillon = creerBrouillon("Inès", "Camille", "Noé");
     jeu.changerElimination(brouillon, false);
     brouillon.manches[1].grille = "1";
-    jeu.lancerPartieClub(brouillon, ["1", "2", "3"]);
+    jeu.lancerPartieClub(brouillon, ["1", "2", "3"], ["finale_4"]);
     const partie = jeu.game.partie_club;
     assert.equal(partie.manches.map(m => m.grille).join(" "), "2 1 3"); // jamais deux fois la même
     jeu.changerScore(partie.joueurs, partie.joueurs[1], 6);
@@ -187,13 +188,36 @@ test("partie.js : règles de la partie à plusieurs, sinon celles de l'écran de
     assert.deepEqual({...jeu.getRegles()}, {questions: 12, temps_question: 15, temps_mot: 10, premier_mot: false, sans_chrono: true});
     const brouillon = creerBrouillon("Inès", "Noé");
     brouillon.regles = jeu.creerRegles("tour");
-    jeu.lancerPartieClub(brouillon, ["1"]);
+    jeu.lancerPartieClub(brouillon, ["1"], ["finale_0"]);
     const {temps_question, temps_mot, premier_mot, sans_chrono} = jeu.getRegles();
     assert.deepEqual([temps_question, temps_mot, premier_mot, sans_chrono], [30, 15, true, false]);
     jeu.game.partie_club = null;
 });
 
-test("mode club : le brouillon, les règles et les noms se retrouvent après un rechargement", function() {
+test("chacun son tour : le suivant passe les joueurs arrêtés et ceux qui se sont trompés", function() {
+    jeu.lancerPartieClub(creerBrouillon("Inès", "Camille", "Noé", "Lucas"), ["1"], ["finale_0"]);
+    const joueurs = jeu.game.partie_club.joueurs;
+    joueurs[1].manche_arret = 1;
+    assert.equal(jeu.getSuivant(null), 0);
+    assert.equal(jeu.getSuivant(0), 2);
+    joueurs[2].erreur = joueurs[3].erreur = true;
+    assert.equal(jeu.getSuivant(0), 0);
+    joueurs[0].erreur = true;
+    assert.equal(jeu.getSuivant(0), null);
+    jeu.game.partie_club = null;
+});
+
+test("points : au joueur qui a la main, ou à la partie quand on joue seul", function() {
+    jeu.game.partie = {score: 3, main: 1};
+    jeu.ajouterPoints(4);
+    assert.equal(jeu.getScore(), 7);
+    jeu.lancerPartieClub(creerBrouillon("Inès", "Noé"), ["1"], ["finale_0"]);
+    jeu.ajouterPoints(5);
+    assert.deepEqual([jeu.getScore(), jeu.game.partie.score, jeu.game.partie_club.joueurs[0].score], [5, 7, 0]);
+    jeu.game.partie_club = jeu.game.partie = null;
+});
+
+test("mode club : le brouillon et les règles se retrouvent après un rechargement", function() {
     const memoire = {};
     jeu.localStorage = {getItem: cle => memoire[cle] ?? null, setItem: (cle, valeur) => memoire[cle] = valeur};
     const recharger = () => {
@@ -205,8 +229,9 @@ test("mode club : le brouillon, les règles et les noms se retrouvent après un 
     jeu.changerJoueurs(club.brouillon, ["Inès", "Camille", "Noé", "Lucas", "Jade", "Paul"]);
     jeu.changerContinuent(club.brouillon, 0, 4);
     club.brouillon.manches[1].grille = "7";
+    club.brouillon.grille_finale = "finale_2";
+    club.brouillon.affichage.points = false;
     jeu.changerRegle(club.brouillon.regles, "temps_question", 25);
-    jeu.retenirNoms(club.brouillon.noms);
     jeu.enregistrerRegles(club.brouillon.regles, "Club du jeudi");
     const avant = JSON.stringify(club);
     club = recharger();

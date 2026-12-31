@@ -20,6 +20,7 @@
     <link rel='stylesheet' type='text/css' media='screen' href='./src/css/aide.css'>
     <link rel='stylesheet' type='text/css' media='screen' href='./src/css/clavier.css'>
     <link rel='stylesheet' type='text/css' media='screen' href='./src/css/club.css'>
+    <link rel='stylesheet' type='text/css' media='screen' href='./src/css/preparation.css'>
     <link rel='stylesheet' type='text/css' media='screen' href='./src/font/Montserrat/style.css'>
     <script src='./src/js/version.js'></script>
     <script src='./src/js/main.js'></script>
@@ -40,6 +41,8 @@
     <script src='./src/js/club/joueurs.js'></script>
     <script src='./src/js/club/regles.js'></script>
     <script src='./src/js/club/manches.js'></script>
+    <script src='./src/js/club/preparation.js'></script>
+    <script src='./src/js/club/grille_club.js'></script>
     <script src='./src/js/club/regie.js'></script>
     <script src='./src/js/club/annulation.js'></script>
     <script src='./src/js/club/publique.js'></script>
@@ -56,7 +59,7 @@
         </h1>
         <div id="menu_buttons">
             <button id="menu_reprendre" class="grillou-btn" hidden></button>
-            <button id="menu_jouer" class="grillou-btn principal" aria-haspopup="dialog" onclick="openSelection()">Jouer</button>
+            <button id="menu_jouer" class="grillou-btn principal" aria-haspopup="dialog" onclick="openJouer()">Jouer</button>
             <button id="menu_aide" class="lien" aria-haspopup="dialog" onclick="openAide()">Comment jouer ?</button>
             <div class="menu_ligne">
                 <button class="grillou-btn" onclick="switchMode('making')">Créer</button>
@@ -369,6 +372,7 @@
                         <button type="button" id="regie_faux" class="grillou-btn danger" onclick="mauvaiseReponse('Mauvaise réponse', true)">Mauvaise réponse</button>
                     </div>
                 </div>
+                <div id="regie_joueurs" role="group" aria-label="Joueurs" hidden></div>
                 <div id="game_actions">
                     <div id="partie_cases" role="group" aria-label="Votre mot" tabindex="-1" hidden></div>
                     <div id="partie_lettres" role="group" aria-label="Lettres" tabindex="-1" hidden></div>
@@ -387,6 +391,7 @@
                     <button type="button" id="regie_pause" class="grillou-btn" onclick="changerPause()">Pause</button>
                     <button type="button" id="regie_annuler" class="grillou-btn" title="Revenir à l'étape précédente (Ctrl+Z)" onclick="annulerEtape()">Annuler</button>
                     <button type="button" id="regie_refaire" class="grillou-btn" title="Rétablir l'étape annulée (Ctrl+Y)" onclick="refaireEtape()">Refaire</button>
+                    <button type="button" id="regie_correction" class="grillou-btn" onclick="openCorrection()" hidden>Corriger les points</button>
                 </div>
                 <label id="regie_grille" class="interrupteur">
                     <span>Griser la grille<small>Pour le public, pendant qu'on cherche une lettre</small></span>
@@ -407,6 +412,16 @@
             </div>
         </dialog>
     </div>
+    <dialog id="correction" class="fenetre" aria-labelledby="correction_titre" onclose="fermerCorrection()">
+        <h1 id="correction_titre">Corriger les points</h1>
+        <form method="dialog">
+            <div id="correction_joueurs"></div>
+            <div class="creation_ligne">
+                <button type="button" class="grillou-btn" onclick="correction.close('')">Annuler</button>
+                <button class="grillou-btn principal" value="corriger">Corriger</button>
+            </div>
+        </form>
+    </dialog>
     <dialog id="selection" class="fenetre ecran" aria-labelledby="selection_titre">
         <button type="button" class="grillou-btn accueil" aria-label="Menu principal" title="Menu principal" onclick="quitterSelection()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9h5v-6h4v6h5v-9h3.5z"/></svg></button>
         <h1 id="selection_titre">Nouvelle partie</h1>
@@ -453,8 +468,117 @@
                 <label><input type="radio" name="selection_rayon" value="perso"><span>Les miennes</span></label>
                 <label><input type="radio" name="selection_rayon" value="finale"><span>Finales</span></label>
             </div>
-            <div id="selection_liste" role="radiogroup" aria-label="Grille à jouer" onchange="choisirGrille(event.target.value)"></div>
+            <div id="selection_liste" class="liste_grilles" role="radiogroup" aria-label="Grille à jouer" onchange="choisirGrille(event.target.value)"></div>
         </section>
+    </dialog>
+    <dialog id="preparation" class="fenetre ecran" aria-label="Préparer une partie à plusieurs">
+        <button type="button" class="grillou-btn accueil" aria-label="Menu principal" title="Menu principal" onclick="quitterPreparation()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9h5v-6h4v6h5v-9h3.5z"/></svg></button>
+        <nav id="preparation_etapes" aria-label="Étapes de la préparation">
+            <button type="button" onclick="choisirEtape(1)"><b>1</b> <span>Partie</span></button>
+            <button type="button" onclick="choisirEtape(2)"><b>2</b> <span>Règles</span></button>
+            <button type="button" onclick="choisirEtape(3)"><b>3</b> <span>Écran public</span></button>
+        </nav>
+        <p id="preparation_etat" role="status"><b id="preparation_pret"></b><span></span></p>
+        <div id="preparation_actions">
+            <button type="button" id="preparation_precedent" class="grillou-btn" onclick="choisirEtape(etape_preparation - 1)">Précédent</button>
+            <button type="button" id="preparation_lancer" class="grillou-btn" aria-label="Lancer la partie" aria-describedby="preparation_pret" onclick="lancerPreparation()">Lancer<span> la partie</span></button>
+            <button type="button" id="preparation_suivant" class="grillou-btn principal" onclick="choisirEtape(etape_preparation + 1)">Suivant</button>
+        </div>
+        <div id="preparation_contenu">
+            <section aria-labelledby="preparation_titre_joueurs">
+                <div class="preparation_tete">
+                    <h2 id="preparation_titre_joueurs">Qui joue ?</h2>
+                    <p id="preparation_compte"></p>
+                </div>
+                <div id="preparation_noms">
+                    <form id="preparation_ajout" onsubmit="ajouterJoueur(event)">
+                        <input type="text" id="preparation_nom" aria-label="Nom du joueur à ajouter" aria-describedby="preparation_erreur" placeholder="Nom du joueur" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done" oninput="showErreurNom('')">
+                        <button id="preparation_ajouter" class="grillou-btn principal" aria-label="Ajouter ce joueur" title="Ajouter ce joueur">+</button>
+                    </form>
+                    <ol id="preparation_joueurs" aria-label="Joueurs"></ol>
+                </div>
+                <p id="preparation_erreur" role="alert"></p>
+                <div class="preparation_tete">
+                    <h2 id="preparation_titre_deroulement">Déroulement de la partie</h2>
+                    <div class="segments" role="radiogroup" aria-label="Qui continue après chaque manche" onchange="changerElimination(memoire_club.brouillon, event.target.value != ''); enregistrerPreparation()">
+                        <label><input type="radio" name="preparation_elimination" value="1"><span>Les meilleurs continuent</span></label>
+                        <label><input type="radio" name="preparation_elimination" value=""><span>Tout le monde continue</span></label>
+                    </div>
+                </div>
+                <ol id="preparation_manches"></ol>
+                <div class="preparation_pied">
+                    <button type="button" id="preparation_plus" class="grillou-btn" onclick="changerManches(1)">Ajouter une manche</button>
+                    <button type="button" id="preparation_moins" class="grillou-btn" onclick="changerManches(-1)">Retirer une manche</button>
+                    <p><span id="preparation_duree"></span> <small id="preparation_limite"></small></p>
+                </div>
+            </section>
+            <section id="preparation_regles" aria-labelledby="preparation_titre_regles" hidden>
+                <div>
+                    <h2 id="preparation_titre_regles">Quelles règles ?</h2>
+                    <p>Choisissez un modèle, puis ajustez les réglages.</p>
+                    <div id="preparation_modeles" role="radiogroup" aria-labelledby="preparation_titre_regles"></div>
+                </div>
+                <div class="bloc">
+                    <div class="preparation_tete">
+                        <p role="status"><b id="preparation_regles_nom"></b><span id="preparation_regles_etat"></span></p>
+                        <button type="button" id="preparation_enregistrer" class="grillou-btn" onclick="ouvrirNomRegles()">Enregistrer sous un nom</button>
+                    </div>
+                    <form id="preparation_nommer" onsubmit="nommerRegles(event)" hidden>
+                        <input type="text" id="preparation_regles_champ" aria-label="Nom de ces règles" aria-describedby="preparation_regles_erreur" placeholder="Nom de ces règles" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done" oninput="showErreurRegles()">
+                        <button id="preparation_regles_valider" class="grillou-btn principal">Enregistrer</button>
+                        <button type="button" class="grillou-btn" onclick="fermerNomRegles(); showPreparation(); preparation_enregistrer.focus()">Annuler</button>
+                        <p id="preparation_regles_erreur" role="alert"></p>
+                    </form>
+                    <div id="preparation_reglages"></div>
+                </div>
+            </section>
+            <section id="preparation_public" aria-labelledby="preparation_titre_public" hidden>
+                <h2 id="preparation_titre_public">Que voit le public ?</h2>
+                <div class="bloc">
+                    <h3>Fenêtre publique</h3>
+                    <p>À glisser sur le second écran, puis en plein écran. Elle peut aussi s'ouvrir pendant la partie.</p>
+                    <button type="button" id="preparation_ouvrir" class="grillou-btn" onclick="ouvrirPublic()"></button>
+                    <p id="preparation_bloquee" role="alert"></p>
+                </div>
+                <div class="bloc">
+                    <h3>À afficher</h3>
+                    <label class="interrupteur">
+                        <span>Points des joueurs<small>Sous la grille, avec le joueur qui a la main</small></span>
+                        <input type="checkbox" role="switch" id="preparation_points" onchange="changerAffichage('points', this.checked)">
+                    </label>
+                    <label class="interrupteur">
+                        <span>Classement après chaque manche<small>Qui continue et qui s'arrête</small></span>
+                        <input type="checkbox" role="switch" id="preparation_classement" onchange="changerAffichage('classement', this.checked)">
+                    </label>
+                    <label class="interrupteur">
+                        <span>Griser la grille<small>Pendant qu'on cherche une lettre</small></span>
+                        <input type="checkbox" role="switch" id="preparation_griser" onchange="changerReglage('griser', this.checked); showRegie()">
+                    </label>
+                </div>
+            </section>
+        </div>
+        <button type="button" id="preparation_reinitialiser" class="lien" onclick="reinitialiserPreparation()">Réinitialiser</button>
+        <dialog id="preparation_grille" class="fenetre ecran" aria-labelledby="preparation_grille_titre">
+            <div id="preparation_grille_tete">
+                <button type="button" class="grillou-btn" onclick="preparation_grille.close()">Retour</button>
+                <h1 id="preparation_grille_titre"></h1>
+                <label class="interrupteur"><span>Montrer les réponses</span><input type="checkbox" role="switch" id="preparation_reponses" onchange="showGrilleManche()"></label>
+            </div>
+            <div id="preparation_grille_liste">
+                <div id="preparation_rayons" class="segments" role="group" aria-label="Grilles à afficher" onchange="showRayonManche(event.target.value)">
+                    <label><input type="radio" name="preparation_rayon" value="jeu"><span>Du jeu</span></label>
+                    <label><input type="radio" name="preparation_rayon" value="perso"><span>Les miennes</span></label>
+                </div>
+                <div id="preparation_grilles" class="liste_grilles" role="radiogroup" aria-label="Grille à choisir" onchange="voirGrille(event.target.value)"></div>
+            </div>
+            <div id="preparation_apercu"></div>
+            <div id="preparation_mots" class="bloc"></div>
+            <div id="preparation_grille_pied">
+                <p role="status"><b id="preparation_grille_nom"></b><span id="preparation_grille_etat"></span></p>
+                <button type="button" class="grillou-btn" onclick="prendreGrille('')">Laisser au hasard</button>
+                <button type="button" id="preparation_prendre" class="grillou-btn principal" onclick="prendreGrille(grille_vue)">Prendre cette grille</button>
+            </div>
+        </dialog>
     </dialog>
     <button type="button" id="plein_ecran" class="grillou-btn" onclick="document.documentElement.requestFullscreen()" hidden>Plein écran</button>
     <div id="clavier" role="group" aria-label="Clavier" hidden></div>

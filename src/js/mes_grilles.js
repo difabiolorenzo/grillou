@@ -45,13 +45,13 @@ function chargerCreations() {
 }
 
 // Un autre onglet a enregistré des grilles : les relire avant d'enregistrer ici, sinon les siennes seraient effacées
-// Pendant une partie, elles sont relues à la sortie : la grille jouée ne doit pas changer. L'écran de sélection ne s'ouvre qu'avant une partie ou une fois qu'elle est finie
+// Pendant une partie, elles sont relues à la sortie : la grille jouée ne doit pas changer. L'écran de sélection et la préparation ne s'ouvrent qu'avant une partie ou une fois qu'elle est finie
 addEventListener("storage", function(event) {
     if (event.key != CREATION.cle || !creation.grilles || creation.panne) {
         return;
     }
     creation.perimee = true;
-    if (game.mode == "game" && !selection.open) {
+    if (game.mode == "game" && !selection.open && !preparation.open) {
         return;
     }
     chargerCreations();
@@ -66,6 +66,10 @@ addEventListener("storage", function(event) {
     }
     if (selection.open) {
         preparerSelection();
+    }
+    if (preparation.open) {
+        preparation_grille.close();
+        showPreparation();
     }
     if (bibliotheque.open) {
         showCreees();

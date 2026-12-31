@@ -23,7 +23,11 @@
     --bandeau-cadre: #ffffff73;
     --reponse-fond: #08125c;
     --lettre-accent: #a63400;
+    --joueur-touche-fond: #3a3f58; /* s'est trompé, à plusieurs */
+    --joueur-touche-texte: #c9cddd;
     --buzz: #c2142a;
+    --finale-fond: #26085f;
+    --finale-case: #35dcff;
     --texte-alerte: #ff9aa5; /* rouge lisible sur reponse-fond, là où buzz est trop sombre */
 
     --espace-1: 4px;
@@ -59,12 +63,12 @@
 
 /* Finale : le décor passe au violet et les cases au cyan */
 body.finale {
-    --fond-haut: #26085f;
+    --fond-haut: var(--finale-fond);
     --fond-milieu: #4a16a6;
     --fond-horizon: #b06cf5;
     --fond-bas: #5a1cb0;
     --fond-profond: #17044a;
-    --case-a-trouver-haut: #35dcff;
+    --case-a-trouver-haut: var(--finale-case);
     --case-a-trouver-bas: #0f7fe6;
 }
 
@@ -90,12 +94,15 @@ body.finale {
     --bandeau-cadre: #ffffff;
     --reponse-fond: #000000;
     --lettre-accent: #8a1c00;
+    --joueur-touche-fond: #333333;
+    --joueur-touche-texte: #e0e0e0;
     --buzz: #a50e22;
+    --finale-fond: #000000;
 }
 
 :root[data-contraste=eleve] body.finale {
-    --case-a-trouver-haut: #35dcff;
-    --case-a-trouver-bas: #35dcff;
+    --case-a-trouver-haut: var(--finale-case);
+    --case-a-trouver-bas: var(--finale-case);
 }
 
 :root[data-contraste=eleve] ::placeholder {

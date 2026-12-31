@@ -70,19 +70,20 @@ function choisirRayonGrilles(rayon) {
     selection.querySelector(`[name=selection_rayon][value=${rayon}]`).checked = true;
     var liste = getChoix(rayon);
     selection_hasard.disabled = liste.length < 2;
-    selection_liste.replaceChildren(...liste.map(creerCarteGrille));
+    selection_liste.replaceChildren(...liste.map(choix => creerCarteGrille(choix, "selection_grille", selection_choix)));
     if (liste.length == 0) {
         selection_liste.append(creerElement("p", "Aucune grille prête. Avec « Créer », dans le menu principal, placez au moins 2 mots et écrivez leurs définitions."));
     }
 }
 
-function creerCarteGrille(choix) {
+// nom : celui du groupe de boutons ; choisie : la grille déjà choisie. Sert aussi à la préparation d'une partie à plusieurs
+function creerCarteGrille(choix, nom, choisie) {
     var carte = document.createElement("label");
     var bouton = document.createElement("input");
     bouton.type = "radio";
-    bouton.name = "selection_grille";
+    bouton.name = nom;
     bouton.value = choix;
-    bouton.checked = choix == selection_choix;
+    bouton.checked = choix == choisie;
     var texte = creerElement("span", "", "carte_texte");
     var titre = creerElement("b", getTitreGrille(choix));
     var statut = getStatutGrille(choix);
