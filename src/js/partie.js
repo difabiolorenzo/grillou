@@ -65,6 +65,8 @@ function creerPartie() {
         main: null, // à plusieurs, le joueur qui a la main, celui dont c'est le tour, et le temps laissé aux autres après une erreur
         tour: null,
         temps_question: 0,
+        qualifies: null,
+        club: game.partie_club, // la partie à plusieurs de cette grille, pour l'enregistrer même quand une autre commence
         temps: 0,
         chrono: null,
         attente: null
@@ -200,6 +202,9 @@ function setEtape(etape, texte, boutons) {
         var bouton = document.createElement("button");
         bouton.className = "partie_mot";
         bouton.textContent = id + 1;
+        if (estAPlusieurs()) {
+            bouton.append(creerElement("small", `${game.grille_en_cours[id].mot.length} lettres`));
+        }
         bouton.setAttribute("aria-label", `Choisir le mot ${id + 1}, ${game.grille_en_cours[id].mot.length} lettres`);
         bouton.onclick = () => choisirMot(id);
         return bouton;
@@ -207,10 +212,11 @@ function setEtape(etape, texte, boutons) {
 
     // Le Grand saut garde toujours la même place, à l'écart des autres boutons
     // Sur un écran tactile, il laisse la place au mot à écrire
-    // À plusieurs, il se tente entre deux questions
-    partie_saut.hidden = estAPlusieurs() ? !getRegles().saut || !["suite", "derniere"].includes(etape)
+    // À plusieurs, il se tente entre deux questions : le reste du temps, il est grisé à la même place
+    partie_saut.disabled = estAPlusieurs() && !["suite", "derniere"].includes(etape);
+    partie_saut.hidden = estAPlusieurs() ? !getRegles().saut
         : !["question", "choix", "mot", "suite", "derniere"].includes(etape) || (etape == "mot" && tactile.matches);
-    partie_saut_points.textContent = `${compter(getPointsRestants(), "point")} en jeu`;
+    partie_saut_points.textContent = `${compter(game.partie.points_saut + getPointsRestants(), "point")} en jeu`;
 
     // Le clavier suffit pour jouer
     var cible = saisie ? (ecritAuChamp() ? partie_reponse : partie_cases)
@@ -457,7 +463,7 @@ function bonneLettre() {
 
     if (getMotsPossibles().length > 0) {
         estAPlusieurs()
-            ? setEtape("choix", `Bonne lettre ! ${getJoueurEnMain().nom} choisit un mot`, [["Ne veut pas jouer", () => showSuite(`${getJoueurEnMain().nom} ne joue pas`)]])
+            ? demanderChoix()
             : setEtape("choix", "Bonne lettre ! Choisissez un mot");
     } else {
         showSuite("Bonne lettre !");
@@ -476,7 +482,7 @@ function demanderMot(id, temps) {
     var data = game.grille_en_cours[id];
     showMotEnJeu(id);
     showBanner(data.definition);
-    setEtape("mot", `${estAPlusieurs() ? getJoueurEnMain().nom + " : mot" : "Mot"} ${id+1}, ${data.mot.length} lettres`, [["Passer", () => mauvaiseReponse("Mot passé")]]);
+    setEtape("mot", estAPlusieurs() ? `${getJoueurEnMain().nom} cherche le mot ${id+1}` : `Mot ${id+1}, ${data.mot.length} lettres`, [["Passer", () => mauvaiseReponse("Mot passé")]]);
     startChrono(temps);
 }
 
@@ -597,7 +603,7 @@ function suiteSaut() {
         return;
     }
     // Les points en jeu y sont répétés : le bandeau est caché quand la liste a besoin de sa place
-    setEtape("saut", `${estAPlusieurs() ? `${getJoueurEnMain().nom} tente le Grand saut` : "Grand saut"} : ${restants == 1 ? "dernier mot" : `encore ${restants} mots`}, ${compter(game.partie.points_saut + getPointsRestants(), "point")} en jeu`,
+    setEtape("saut", `${estAPlusieurs() ? getJoueurEnMain().nom : "Grand saut"} : ${restants == 1 ? "dernier mot" : `encore ${restants} mots`}, ${compter(game.partie.points_saut + getPointsRestants(), "point")} en jeu`,
         [["Abandonner", () => mauvaiseReponse("Vous avez abandonné")]]);
 }
 
@@ -711,6 +717,10 @@ function finFinale() {
         message = trouves == total ? message : "La finale est arrêtée";
     } else if (trouves == total) {
         message += `, avec ${temps} secondes d'avance`;
+    }
+    if (game.partie_club) {
+        showFinPartie();
+        return;
     }
     setEtape("fin", message,
         [["Rejouer la finale", startGameGrid, true], ["Autre grille", openJouer]]);

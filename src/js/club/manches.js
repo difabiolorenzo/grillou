@@ -98,6 +98,7 @@ function lancerPartieClub(brouillon, choix, finales) {
         grille_finale: brouillon.grille_finale || finales[0],
         regles: lireRegles(brouillon.regles), // une copie : le brouillon peut changer pendant la partie
         affichage: {...brouillon.affichage},
+        brouillon: lireBrouillon(brouillon), // pour rejouer avec les mêmes joueurs
         fini: false // toutes les manches sont jouées
     };
 }
@@ -124,8 +125,19 @@ function terminerManche(partie, qualifies) {
         }
     });
     if (!partie.fini) {
+        limiterContinuent(partie, qualifies.length);
         partie.manche++;
     }
+}
+
+// joueurs : ceux de la manche suivante. S'ils sont moins nombreux que prévu, chaque manche en arrête quand même au moins un
+function limiterContinuent(partie, joueurs) {
+    if (!partie.elimination) {
+        return;
+    }
+    partie.manches.slice(partie.manche + 1).forEach(function(manche) {
+        manche.continuent = joueurs = Math.min(manche.continuent, joueurs - 1);
+    });
 }
 
 // Le gagnant, puis les joueurs arrêtés le plus tard. Dans une même manche, les points comptent

@@ -222,7 +222,8 @@ ol.biblio_mots strong::before {
 }
 
 .biblio_dessin .cell_number {
-    font-size: calc(var(--case) * .5);
+    border-width: 2px;
+    font-size: calc(var(--case) * .62);
 }
 
 @media (min-width: 900px) {

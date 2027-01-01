@@ -13,7 +13,7 @@ const lire = fichier => fs.readFileSync(path.join(RACINE, fichier), "utf8");
 
 // Les fichiers du jeu sont des scripts à portée globale : ils sont chargés ensemble, comme dans la page
 const jeu = vm.createContext({game: {}, addEventListener() {}});
-["outils", "placement", "mes_grilles", "creation", "partie", "club/joueurs", "club/regles", "club/manches", "club/grille_club", "data/questions", "data/mots", "data/grilles", "data/finales"]
+["outils", "placement", "mes_grilles", "creation", "partie", "club/joueurs", "club/regles", "club/manches", "club/grille_club", "club/bilan", "grille", "selection", "bibliotheque", "reprise", "data/questions", "data/mots", "data/grilles", "data/finales"]
     .forEach(nom => vm.runInContext(lire(`src/js/${nom}.js`), jeu, {filename: nom + ".js"}));
 const {questions, mots, grilles, finales} = jeu.game;
 
@@ -169,6 +169,20 @@ test("tout le monde continue : les points s'ajoutent, et l'opérateur peut chang
     jeu.game.partie_club = null;
 });
 
+test("l'opérateur fait continuer moins de joueurs : il en reste assez jusqu'au gagnant", function() {
+    jeu.lancerPartieClub(creerBrouillon(..."abcdefgh"), ["1", "2", "3"], ["finale_0"]);
+    const partie = jeu.game.partie_club;
+    assert.equal(jeu.getMinimumQualifies(partie), 3);
+    jeu.terminerManche(partie, partie.joueurs.slice(5));
+    assert.equal(continuent(partie), "4 2 1");
+    jeu.changerContinuent(partie.brouillon, 0, 7); // la partie lancée n'en dépend pas
+    assert.equal(continuent(partie), "4 2 1");
+    assert.equal(jeu.getMinimumQualifies(partie), 2);
+    jeu.terminerManche(partie);
+    assert.equal(noms(jeu.getJoueursEnJeu(partie.joueurs)), "f g");
+    jeu.game.partie_club = null;
+});
+
 test("règles : un réglage changé personnalise le modèle, et le remettre y revient", function() {
     const regles = jeu.creerRegles("emission");
     assert.equal(jeu.getNomRegles(regles), "Émission");
@@ -242,6 +256,45 @@ test("mode club : le brouillon et les règles se retrouvent après un rechargeme
         memoire.grillou_club = faux;
         assert.deepEqual({...recharger().brouillon.regles.valeurs}, {...jeu.creerRegles("grillou").valeurs});
     });
+});
+
+test("reprise d'une partie à plusieurs : joueurs et étape, et les grilles créées retrouvées à leur nouvelle place", function() {
+    const memoire = {};
+    jeu.localStorage = {getItem: cle => memoire[cle] ?? null, setItem: (cle, valeur) => memoire[cle] = valeur, removeItem: cle => delete memoire[cle]};
+    jeu.partie_etape = {textContent: "Noé répond"};
+    jeu.definition_question = {textContent: ""};
+    jeu.partie_chrono = {classList: {contains: () => true}};
+    jeu.game_grid = {querySelectorAll: () => []};
+    const [a, b, c] = grilles.slice(0, 3).map((grille, i) => ({...grille, titre: "Créée " + i}));
+    vm.runInContext("creation", jeu).grilles = [a, b, c];
+
+    const brouillon = creerBrouillon("Inès", "Camille", "Noé");
+    brouillon.manches.forEach((manche, i) => manche.grille = ["perso_2", ""][i]);
+    jeu.lancerPartieClub(brouillon, ["perso_1"], ["finale_0"]);
+    const club = jeu.game.partie_club;
+    club.joueurs[2].score = 9;
+    club.joueurs[0].erreur = true;
+    const partie = {club, etape: "reponse", temps: 4, score: 0, points_saut: 0, liste_saut: false, questions: [questions[0]], trouves: new Set([1]), manques: new Set(), lettres: ["A"], main: 2, tour: 1, temps_question: 11, qualifies: [2, 0]};
+    Object.assign(jeu.game, {choix: "perso_2", question_en_cours: questions[0], mot_en_cours: null, grille_en_cours: []});
+    jeu.enregistrerClubEnCours(partie);
+
+    vm.runInContext("creation", jeu).grilles = [b, c]; // la première est supprimée : les autres changent de place
+    const reprise = jeu.getRepriseClub();
+    assert.equal(reprise.choix, "perso_1");
+    assert.deepEqual(reprise.partie_club.manches.map(m => m.grille).join(" "), "perso_1 perso_0");
+    assert.equal(reprise.partie_club.brouillon.manches.map(m => m.grille).join(), "perso_1,"); // pour rejouer ; le hasard reste au hasard
+    assert.equal(JSON.stringify(reprise.partie_club.joueurs), JSON.stringify(club.joueurs));
+    ["etape", "temps", "main", "tour", "temps_question"].forEach(cle => assert.equal(reprise[cle], partie[cle], cle));
+    assert.equal(JSON.stringify([reprise.qualifies, reprise.trouves, reprise.lettres]), "[[2,0],[1],[\"A\"]]");
+
+    vm.runInContext("creation", jeu).grilles = [b]; // une grille de la partie n'existe plus
+    assert.equal(jeu.getRepriseClub(), null);
+    partie.etape = "fin";
+    club.manche = club.manches.length - 1;
+    club.finale = false;
+    jeu.enregistrerClubEnCours(partie);
+    assert.equal(memoire.grillou_club_en_cours, undefined); // partie finie : rien à reprendre
+    jeu.game.partie_club = null;
 });
 
 test("sw.js : PRECACHE contient tous les fichiers du jeu, et aucun autre", function() {

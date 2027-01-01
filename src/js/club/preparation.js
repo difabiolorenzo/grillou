@@ -120,8 +120,13 @@ function lancerPreparation() {
         return;
     }
     enregistrerClub();
-    lancerPartieClub(brouillon, melangerGrilles("jeu"), melangerGrilles("finale"));
     preparation.close();
+    lancerBrouillon(brouillon);
+}
+
+function lancerBrouillon(brouillon) {
+    verifierGrilles(brouillon);
+    lancerPartieClub(brouillon, melangerGrilles("jeu"), melangerGrilles("finale"));
     switchMode("game", game.partie_club.manches[0].grille, false, game.partie_club);
 }
 
@@ -146,7 +151,7 @@ function showJoueursPreparation(brouillon) {
     preparation_joueurs.replaceChildren(...noms.map(creerBadgeJoueur));
 }
 
-// Un clic sur le nom le modifie sur place
+// Un clic sur le nom le modifie sur place ; glisser le badge change l'ordre des joueurs
 function creerBadgeJoueur(nom, i) {
     var badge = creerElement("li", "", "preparation_joueur");
     var champ = document.createElement("input");
@@ -158,14 +163,27 @@ function creerBadgeJoueur(nom, i) {
     champ.spellcheck = false;
     champ.enterKeyHint = "done";
     champ.ariaLabel = `Nom du joueur ${i + 1}`;
-    champ.onkeydown = event => event.key == "Enter" && champ.blur();
+    champ.setAttribute("aria-keyshortcuts", "Alt+ArrowLeft Alt+ArrowRight");
+    champ.onkeydown = function(event) {
+        if (event.key == "Enter") {
+            champ.blur();
+        } else if (event.altKey && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
+            event.preventDefault(); // sinon, le navigateur change de page
+            champ.blur(); // enregistre le nom en cours
+            deplacerJoueur(i, i + (event.key == "ArrowLeft" ? -1 : 1));
+            [...preparation_joueurs.querySelectorAll("input")].find(c => c.value == champ.value).focus({preventScroll: true});
+        }
+    };
     champ.onchange = () => renommerJoueur(i, champ);
     var retirer = creerElement("button", "", "preparation_retirer");
     retirer.type = "button";
     retirer.title = retirer.ariaLabel = `Retirer ${nom}`;
     retirer.innerHTML = "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 3l10 10M13 3L3 13\"/></svg>";
     retirer.onclick = () => retirerJoueur(i);
-    badge.append(creerElement("b", i + 1), champ, retirer);
+    var numero = creerElement("b", i + 1);
+    numero.title = "Glisser pour changer l'ordre";
+    badge.append(numero, champ, retirer);
+    badge.onpointerdown = event => glisserJoueur(event, badge, champ);
     return badge;
 }
 
@@ -216,6 +234,64 @@ function retirerJoueur(place) {
     showErreurNom("");
     enregistrerPreparation();
     (preparation_joueurs.children[Math.min(place, brouillon.noms.length - 1)]?.querySelector("button") || preparation_nom).focus({preventScroll: true});
+}
+
+function deplacerJoueur(depart, arrivee) {
+    var noms = memoire_club.brouillon.noms;
+    arrivee = Math.max(0, Math.min(arrivee, noms.length - 1));
+    noms.splice(arrivee, 0, ...noms.splice(depart, 1));
+    enregistrerPreparation();
+}
+
+// Tout le badge se tire, sauf « Retirer » et un nom en cours d'écriture : on y sélectionne du texte
+function glisserJoueur(event, badge, champ) {
+    if (event.button != 0 || !event.isPrimary || event.target.closest("button") || champ == document.activeElement) {
+        return;
+    }
+    var depart = [...preparation_joueurs.children].indexOf(badge);
+    var cadre = badge.getBoundingClientRect();
+    var prise = {x: event.clientX - cadre.left, y: event.clientY - cadre.top};
+    var glisse = false;
+    badge.setPointerCapture(event.pointerId);
+    // Le champ ne prend le focus qu'au relâchement, si le badge n'a pas bougé
+    badge.onmousedown = e => e.preventDefault();
+
+    badge.onpointermove = function(e) {
+        if (!glisse) {
+            if (Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 6) {
+                return;
+            }
+            glisse = true;
+            document.activeElement.blur(); // enregistre un autre nom en cours d'écriture
+            badge.classList.add("glisse");
+        }
+        placerBadge(badge, e.clientX, e.clientY);
+        badge.style.translate = "";
+        var place = badge.getBoundingClientRect();
+        badge.style.translate = `${e.clientX - prise.x - place.left}px ${e.clientY - prise.y - place.top}px`;
+    };
+    var finir = function(e) {
+        badge.onpointermove = badge.onpointerup = badge.onpointercancel = badge.onmousedown = null;
+        if (glisse) {
+            var arrivee = [...preparation_joueurs.children].indexOf(badge);
+            deplacerJoueur(depart, arrivee);
+        } else if (e.type == "pointerup" && event.target == champ) {
+            champ.select();
+        }
+    };
+    badge.onpointerup = badge.onpointercancel = finir;
+}
+
+// Met le badge à la place visée : après ceux des lignes au-dessus, et ceux dont le pointeur a passé le milieu. Ce sont les autres qui bougent dans la page, car le badge perdrait le pointeur
+function placerBadge(badge, x, y) {
+    var autres = [...preparation_joueurs.children].filter(autre => autre != badge);
+    var avant = autres.filter(function(autre) {
+        var cadre = autre.getBoundingClientRect();
+        return y > cadre.bottom || (y >= cadre.top && x > cadre.left + cadre.width / 2);
+    });
+    badge.before(...avant);
+    badge.after(...autres.filter(autre => !avant.includes(autre)));
+    [...preparation_joueurs.children].forEach((element, i) => element.firstElementChild.textContent = i + 1);
 }
 
 /* 1. Partie : déroulement */

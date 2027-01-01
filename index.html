@@ -43,6 +43,7 @@
     <script src='./src/js/club/manches.js'></script>
     <script src='./src/js/club/preparation.js'></script>
     <script src='./src/js/club/grille_club.js'></script>
+    <script src='./src/js/club/bilan.js'></script>
     <script src='./src/js/club/regie.js'></script>
     <script src='./src/js/club/annulation.js'></script>
     <script src='./src/js/club/publique.js'></script>
@@ -347,6 +348,20 @@
         <div id="game_layout">
             <div id="game_grid_placeholder"></div>
             <div id="game_question">
+                <section id="bilan" aria-labelledby="bilan_titre" hidden>
+                    <div class="bloc">
+                        <h2 id="bilan_titre"></h2>
+                        <p id="bilan_message"></p>
+                        <ol id="bilan_classement"></ol>
+                        <p id="bilan_egalite">À égalité, le premier arrivé à son score passe devant.</p>
+                    </div>
+                    <div id="bilan_suite" class="bloc">
+                        <h2 id="bilan_suite_titre"></h2>
+                        <p id="bilan_suite_regle"></p>
+                        <p>Grille : <b id="bilan_grille"></b></p>
+                        <button type="button" class="grillou-btn" onclick="openModification()">Changer la grille</button>
+                    </div>
+                </section>
                 <div id="partie_infos">
                     <div class="partie_boite"><small id="partie_score_nom">Points</small><b id="partie_score">0</b></div>
                     <p id="partie_etape" role="status"></p>
@@ -370,6 +385,7 @@
                     <div id="regie_jugement">
                         <button type="button" id="regie_bon" class="grillou-btn principal" onclick="validerRegie()">Bonne réponse</button>
                         <button type="button" id="regie_faux" class="grillou-btn danger" onclick="mauvaiseReponse('Mauvaise réponse', true)">Mauvaise réponse</button>
+                        <button type="button" id="regie_personne" class="grillou-btn" onclick="passerQuestion()" hidden>Personne ne trouve</button>
                     </div>
                 </div>
                 <div id="regie_joueurs" role="group" aria-label="Joueurs" hidden></div>
@@ -392,6 +408,7 @@
                     <button type="button" id="regie_annuler" class="grillou-btn" title="Revenir à l'étape précédente (Ctrl+Z)" onclick="annulerEtape()">Annuler</button>
                     <button type="button" id="regie_refaire" class="grillou-btn" title="Rétablir l'étape annulée (Ctrl+Y)" onclick="refaireEtape()">Refaire</button>
                     <button type="button" id="regie_correction" class="grillou-btn" onclick="openCorrection()" hidden>Corriger les points</button>
+                    <button type="button" id="regie_modification" class="grillou-btn" onclick="openModification()" hidden>Modifier la partie</button>
                 </div>
                 <label id="regie_grille" class="interrupteur">
                     <span>Griser la grille<small>Pour le public, pendant qu'on cherche une lettre</small></span>
@@ -421,6 +438,26 @@
                 <button class="grillou-btn principal" value="corriger">Corriger</button>
             </div>
         </form>
+    </dialog>
+    <dialog id="modification" class="fenetre" aria-labelledby="modification_titre" closedby="any" onclose="relancerTemps(modification)">
+        <h1 id="modification_titre">Modifier la partie</h1>
+        <div id="modification_grilles"></div>
+        <div class="bloc large">
+            <h2>Écran public</h2>
+            <label class="interrupteur">
+                <span>Points des joueurs<small>Sous la grille, avec le joueur qui a la main</small></span>
+                <input type="checkbox" role="switch" id="modification_points" onchange="modifierAffichage('points', this.checked)">
+            </label>
+            <label class="interrupteur">
+                <span>Classement après chaque manche<small>Qui continue et qui s'arrête</small></span>
+                <input type="checkbox" role="switch" id="modification_classement" onchange="modifierAffichage('classement', this.checked)">
+            </label>
+            <label class="interrupteur">
+                <span>Griser la grille<small>Pendant qu'on cherche une lettre</small></span>
+                <input type="checkbox" role="switch" id="modification_griser" onchange="changerReglage('griser', this.checked); showRegie()">
+            </label>
+        </div>
+        <button type="button" class="grillou-btn principal" onclick="modification.close()">Fermer</button>
     </dialog>
     <dialog id="selection" class="fenetre ecran" aria-labelledby="selection_titre">
         <button type="button" class="grillou-btn accueil" aria-label="Menu principal" title="Menu principal" onclick="quitterSelection()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 12H5v9h5v-6h4v6h5v-9h3.5z"/></svg></button>

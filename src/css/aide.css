@@ -86,7 +86,8 @@
 }
 
 .aide_grille .cell_number {
-    font-size: calc(var(--case) * .56);
+    border-width: 2px;
+    font-size: calc(var(--case) * .66);
 }
 
 .aide_grille .cell_number:is(.possible, .en_jeu) {

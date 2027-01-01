@@ -4,7 +4,7 @@
  * Étapes en plus de celles de partie.js :
  * question -> reponse (un joueur a la main) -> choix... ; après une erreur, retour à question, ou reponse pour le joueur suivant
  * suite ou derniere -> sauteur (qui tente le Grand saut ?) -> saut
- * L'état est dans game.partie : main et tour, places dans game.partie_club.joueurs, et temps_question. Les points et les erreurs sont dans chaque joueur, voir joueurs.js.
+ * L'état est dans game.partie : main et tour, places dans game.partie_club.joueurs, temps_question, et qualifies, places de ceux qui continuent quand l'opérateur les choisit (bilan.js). Les points et les erreurs sont dans chaque joueur, voir joueurs.js.
  */
 
 // Partie à plusieurs, sauf pendant sa finale : le gagnant la joue seul
@@ -23,17 +23,21 @@ function peutRepondre(joueur) {
 
 /* Joueurs, sous la question */
 
-// Un bouton par joueur, gardé pendant toute la manche. Un numéro ne change pas d'une manche à l'autre
+// Un bouton par joueur, gardé pendant toute la manche. Celui d'un joueur éliminé est caché
 function creerJoueursRegie() {
     regie_joueurs.replaceChildren(...(estAPlusieurs() ? game.partie_club.joueurs : []).map(function(joueur, i) {
-        joueur.erreur = false;
         var bouton = creerElement("button", "", "regie_joueur");
         bouton.type = "button";
         bouton.hidden = joueur.manche_arret != null;
         bouton.onclick = () => choisirJoueur(i);
-        bouton.append(creerElement("small", i + 1), creerElement("span", joueur.nom), creerElement("b", joueur.score));
+        bouton.append(creerElement("span", joueur.nom), creerElement("b", joueur.score));
         return bouton;
     }));
+    var en_jeu = estAPlusieurs() ? getJoueursEnJeu(game.partie_club.joueurs) : [];
+    var nombre = en_jeu.length;
+    regie_joueurs.style.setProperty("--colonnes", nombre <= 4 ? nombre : Math.ceil(nombre / 2));
+    regie_joueurs.classList.toggle("beaucoup", nombre > 4);
+    regie_joueurs.style.setProperty("--signes", Math.max(4, ...en_jeu.map(joueur => joueur.nom.length)));
 }
 
 // Appelée par showRegie. Les points sont écrits par showScore
@@ -44,14 +48,15 @@ function showJoueursRegie() {
     if (!estAPlusieurs()) {
         return;
     }
+    partie_titre.textContent = `Manche ${game.partie_club.manche + 1} sur ${game.partie_club.manches.length}` + (game.partie.questions.length > 0 ? `, ${getTexteQuestion()}` : "");
     game.partie_club.joueurs.forEach(function(joueur, i) {
         var bouton = regie_joueurs.children[i];
         var en_main = i == game.partie.main && ["reponse", "choix", "mot", "saut"].includes(etape);
-        var touche = joueur.erreur && ["question", "reponse"].includes(etape);
+        var trompe = joueur.erreur && ["question", "reponse"].includes(etape);
         bouton.classList.toggle("en_main", en_main);
-        bouton.classList.toggle("touche", touche);
+        bouton.classList.toggle("trompe", trompe);
         bouton.disabled = !peutChoisirJoueur(i);
-        bouton.ariaLabel = `${i + 1}, ${joueur.nom}, ${compter(joueur.score, "point")}` + (en_main ? ", a la main" : touche ? ", s'est trompé" : "");
+        bouton.ariaLabel = `${joueur.nom}, ${compter(joueur.score, "point")}` + (en_main ? ", a la main" : trompe ? ", s'est trompé" : "");
     });
 }
 
@@ -74,13 +79,14 @@ function choisirJoueur(place) {
     donnerMain(place);
 }
 
-// Touches 1 à 8, à la même place sur tous les claviers
+// Touches 1 à 8, dans l'ordre des joueurs affichés, à la même place sur tous les claviers
 function raccourciJoueur(event) {
     var numero = event.code.match(/^(?:Digit|Numpad)([1-8])$/)?.[1];
     if (!numero || event.repeat || event.ctrlKey || event.metaKey || event.altKey || game.mode != "game" || !estAPlusieurs() || document.querySelector("dialog:modal")) {
         return;
     }
-    choisirJoueur(numero - 1);
+    var boutons = [...regie_joueurs.children];
+    choisirJoueur(boutons.indexOf(boutons.filter(bouton => !bouton.hidden)[numero - 1]));
 }
 
 /* Points */
@@ -119,18 +125,17 @@ function demanderJoueurs() {
 }
 
 function getTexteQuestion() {
-    return `Question ${game.partie.questions.length} sur ${getRegles().questions}`;
+    return `question ${game.partie.questions.length} sur ${getRegles().questions}`;
 }
 
-function getBoutonsQuestion() {
-    return [["Personne ne trouve", function() {
-        stopChrono();
-        showReponse("Personne n'a trouvé");
-    }]];
+// Bouton de la régie, à la place des deux jugements ou à côté
+function passerQuestion() {
+    stopChrono();
+    showReponse("Personne n'a trouvé");
 }
 
 function attendreJoueur(temps) {
-    setEtape("question", `${getTexteQuestion()} : qui répond ?`, getBoutonsQuestion());
+    setEtape("question", "Qui prend la main ?");
     startChrono(temps);
 }
 
@@ -139,8 +144,7 @@ function donnerMain(place) {
     var regles = getRegles();
     game.partie.main = place;
     stopChrono();
-    var nom = getJoueurEnMain().nom;
-    setEtape("reponse", regles.rapide ? `${nom} répond` : `${getTexteQuestion()} : ${nom} répond`, regles.rapide ? [] : getBoutonsQuestion());
+    setEtape("reponse", `${getJoueurEnMain().nom} répond`);
     startChrono(regles.rapide ? regles.temps_reponse : regles.temps_question);
 }
 
@@ -173,6 +177,11 @@ function relancerQuestion() {
     return true;
 }
 
+// Bonne lettre : seul ce joueur choisit le mot, ou n'en joue aucun
+function demanderChoix() {
+    setEtape("choix", `${getJoueurEnMain().nom} choisit un mot`, [["Ne veut pas jouer", () => showSuite(`${getJoueurEnMain().nom} ne joue pas`)]]);
+}
+
 /* Grand saut */
 
 function demanderSauteur() {
@@ -201,58 +210,66 @@ function finManche(message) {
     showFinManche();
 }
 
-// Rappelée quand l'opérateur corrige les points : ceux qui continuent peuvent changer
+// Rappelée quand l'opérateur corrige les points ou change qui continue
 function showFinManche() {
     var partie = game.partie_club;
-    var qualifies = getQualifies(partie);
+    var qualifies = getContinuent(partie);
     var noms = qualifies.map(j => j.nom);
     if (partie.manche < partie.manches.length - 1) {
         var liste = noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)} continuent` : `${noms[0]} continue`;
-        setEtape("fin", qualifies.length == getJoueursEnJeu(partie.joueurs).length ? "Tout le monde continue" : liste,
+        setEtape("fin", qualifies.length == getJoueursEnJeu(partie.joueurs).length ? "Tout le monde continue" : liste, // classés, sauf si l'opérateur a choisi
             [[`Lancer la manche ${partie.manche + 2}`, lancerManche, true]]);
     } else if (partie.finale) {
-        setEtape("fin", `${noms[0]} gagne et joue la finale`, [["Jouer la finale", lancerManche, true], ["Autre partie", openJouer]]);
+        setEtape("fin", `${noms[0]} joue la finale`, [["Jouer la finale", lancerManche, true]]);
     } else {
-        setEtape("fin", `${noms[0]} gagne la partie`, [["Autre partie", openJouer, true]]);
+        showFinPartie();
     }
 }
 
 // Manche suivante, ou finale
 function lancerManche() {
     var partie = game.partie_club;
-    terminerManche(partie);
+    terminerManche(partie, partie.manche < partie.manches.length - 1 ? getContinuent(partie) : undefined);
     game.choix = partie.fini ? partie.grille_finale : partie.manches[partie.manche].grille;
     startGameGrid();
+}
+
+// « Corriger les points » et « Modifier la partie » arrêtent le temps. À la fermeture, il reprend où il en était
+function ouvrirSansTemps(fenetre) {
+    var chrono = partie_chrono.classList.contains("actif") && !game.partie.pause;
+    if (chrono) {
+        clearInterval(game.partie.chrono);
+    }
+    fenetre.dataset.chrono = chrono;
+    fenetre.showModal();
+}
+
+function relancerTemps(fenetre) {
+    if (fenetre.dataset.chrono == "true") {
+        startChrono(game.partie.temps);
+    }
 }
 
 /* Corriger les points */
 
 function openCorrection() {
-    var chrono = partie_chrono.classList.contains("actif") && !game.partie.pause;
-    if (chrono) {
-        clearInterval(game.partie.chrono);
-    }
-    correction.dataset.chrono = chrono;
     correction_joueurs.replaceChildren(...game.partie_club.joueurs.map(function(joueur, i) {
         var ligne = creerElement("label", "");
         var champ = creerElement("input", "");
         Object.assign(champ, {type: "number", min: 0, max: 999, required: true, value: joueur.score});
         ligne.hidden = joueur.manche_arret != null;
-        ligne.append(creerElement("span", `${i + 1}. ${joueur.nom}`), champ);
+        ligne.append(creerElement("span", joueur.nom), champ);
         return ligne;
     }));
     correction.returnValue = "";
-    correction.showModal();
+    ouvrirSansTemps(correction);
 }
 
-// À la fermeture : le temps reprend où il en était
 function fermerCorrection() {
     if (correction.returnValue == "corriger") {
         corrigerPoints([...correction_joueurs.querySelectorAll("input")].map(champ => champ.valueAsNumber));
     }
-    if (correction.dataset.chrono == "true") {
-        startChrono(game.partie.temps);
-    }
+    relancerTemps(correction);
 }
 
 function corrigerPoints(scores) {
@@ -263,6 +280,7 @@ function corrigerPoints(scores) {
     joueurs.forEach((joueur, i) => changerScore(joueurs, joueur, scores[i]));
     showScore();
     if (game.partie.etape == "fin") {
+        game.partie.qualifies = null; // le classement décide de nouveau
         showFinManche();
         return;
     }

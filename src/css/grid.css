@@ -70,11 +70,16 @@ td div {
 
 /* Numéro d'un mot : sa flèche touche la première case et donne le sens de lecture */
 .cell_number {
-    border: 2px solid var(--texte-clair);
-    font-size: calc(var(--case) * .56);
+    --vers-mot: translateX(7%);
+    border: 3px solid var(--texte-clair);
+    font-size: calc(var(--case) * .62);
     color: var(--texte-clair);
     background: var(--fond-profond);
-    transform: scale(.84);
+    transform: var(--vers-mot) scale(.7);
+}
+
+.cell_number.v {
+    --vers-mot: translateY(7%);
 }
 
 .cell_number::after {
@@ -84,18 +89,18 @@ td div {
 }
 
 .cell_number.h::after {
-    left: calc(100% + 1px);
+    left: calc(100% + 2px);
     top: 22%;
-    width: calc(9.5% + 5px);
+    width: calc(11.5% + 6px);
     height: 56%;
     clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 .cell_number.v::after {
-    top: calc(100% + 1px);
+    top: calc(100% + 2px);
     left: 22%;
     width: 56%;
-    height: calc(9.5% + 5px);
+    height: calc(11.5% + 6px);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
@@ -164,7 +169,7 @@ td div {
 }
 
 @keyframes numero {
-    from { opacity: 0; transform: scale(.4); }
+    from { opacity: 0; transform: var(--vers-mot) scale(.4); }
 }
 
 /* Lettre trouvée : la case se retourne (--i, posé par displayLetter) */

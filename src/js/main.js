@@ -44,7 +44,7 @@ async function installerHorsLigne() {
     }
 }
 
-// grille : grille à jouer, au format de game.choix, facultative ; reprendre : continuer la partie commencée sur cette grille, voir reprise.js ; partie_club : partie à plusieurs, voir club/preparation.js
+// grille : grille à jouer, au format de game.choix, facultative ; reprendre : true pour continuer la partie commencée sur cette grille, ou une partie à plusieurs enregistrée, voir reprise.js ; partie_club : partie à plusieurs, voir club/preparation.js
 function switchMode(mode, grille, reprendre, partie_club) {
     enregistrerEnCours(); // la partie quittée pourra être reprise
     stopPartie();
@@ -59,7 +59,7 @@ function switchMode(mode, grille, reprendre, partie_club) {
         game.choix = grille || game.choix;
         verifierChoix();
         chargerEnCours();
-        var reprise = reprendre && getReprise(game.choix);
+        var reprise = reprendre === true ? getReprise(game.choix) : reprendre;
         reprise ? reprendreGrille(reprise) : startGameGrid();
     }
     jouerSon(mode == "menu" ? "titre" : "volet"); // après startGameGrid, qui coupe les sons de la partie précédente
@@ -85,5 +85,12 @@ function showMenu() {
     menu_reprendre.hidden = !choix;
     menu_reprendre.textContent = choix ? `Reprendre « ${getTitreGrille(choix)} »` : "";
     menu_reprendre.onclick = () => switchMode("game", choix, true);
+    // En mode club, la partie à plusieurs passe devant
+    var club = reglages.club && getRepriseClub();
+    if (club) {
+        menu_reprendre.hidden = false;
+        menu_reprendre.textContent = "Reprendre la partie à plusieurs";
+        menu_reprendre.onclick = () => switchMode("game", club.choix, club, club.partie_club);
+    }
     menu_aide.classList.toggle("nouveau", parties_jouees.length == 0);
 }

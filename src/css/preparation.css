@@ -229,11 +229,25 @@
     display: flex;
     align-items: center;
     height: 44px;
-    padding-left: 12px;
     border: 2px solid var(--bandeau-cadre);
     border-radius: var(--rayon-bandeau);
     font-size: 1.0625rem;
     background: var(--fond-profond);
+    cursor: grab;
+}
+
+/* Au doigt, tirer un badge ne fait pas défiler la page */
+.preparation_joueur, #preparation .preparation_joueur input:not(:focus) {
+    touch-action: none;
+}
+
+/* Badge qu'on déplace, voir glisserJoueur (club/preparation.js) */
+.preparation_joueur.glisse {
+    position: relative;
+    z-index: 1;
+    border-color: var(--texte-clair);
+    background: var(--case-active-bas);
+    cursor: grabbing;
 }
 
 .preparation_joueur:focus-within {
@@ -241,6 +255,9 @@
 }
 
 .preparation_joueur b {
+    padding-left: 12px;
+    line-height: 40px;
+    user-select: none;
     font-weight: 800;
     color: var(--case-gagnee-haut);
 }
@@ -256,10 +273,12 @@
     font-size: inherit;
     color: inherit;
     background: none;
+    cursor: inherit;
 }
 
 #preparation .preparation_joueur input:focus {
     outline: 0;
+    cursor: text;
     box-shadow: none;
     color: var(--encre);
     background: var(--bandeau-haut);

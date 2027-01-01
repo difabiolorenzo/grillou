@@ -47,6 +47,7 @@ const PRECACHE = [
     "./src/js/club/manches.js",
     "./src/js/club/preparation.js",
     "./src/js/club/grille_club.js",
+    "./src/js/club/bilan.js",
     "./src/js/club/regie.js",
     "./src/js/club/annulation.js",
     "./src/js/club/publique.js",

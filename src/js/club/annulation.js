@@ -37,7 +37,8 @@ function memoriserEtape(etape, texte, boutons) {
             lettres: [...partie.lettres],
             main: partie.main,
             tour: partie.tour,
-            temps_question: partie.temps_question
+            temps_question: partie.temps_question,
+            qualifies: partie.qualifies
         },
         joueurs: game.partie_club?.joueurs.map(joueur => ({...joueur})), // points et erreurs
         question: game.question_en_cours,
@@ -78,7 +79,7 @@ function refaireEtape() {
 // Ctrl+Z et Ctrl+Y, tant que la régie est affichée
 function raccourciRegie(event) {
     var raccourci = getRaccourciAnnulation(event);
-    if (!raccourci || regie.hidden || game.mode != "game" || saut_confirmation.open || selection.open || preparation.open || correction.open) {
+    if (!raccourci || regie.hidden || game.mode != "game" || saut_confirmation.open || selection.open || preparation.open || correction.open || modification.open) {
         return;
     }
     event.preventDefault();

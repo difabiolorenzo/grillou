@@ -23,6 +23,7 @@
     --bandeau-cadre: #ffffff73;
     --reponse-fond: #08125c;
     --lettre-accent: #a63400;
+    --joueur-main: #1560cc; /* a la main, à plusieurs */
     --joueur-touche-fond: #3a3f58; /* s'est trompé, à plusieurs */
     --joueur-touche-texte: #c9cddd;
     --buzz: #c2142a;
@@ -94,6 +95,7 @@ body.finale {
     --bandeau-cadre: #ffffff;
     --reponse-fond: #000000;
     --lettre-accent: #8a1c00;
+    --joueur-main: #0a4fd6;
     --joueur-touche-fond: #333333;
     --joueur-touche-texte: #e0e0e0;
     --buzz: #a50e22;
